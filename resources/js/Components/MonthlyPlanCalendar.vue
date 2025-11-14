@@ -1,5 +1,69 @@
 <template>
   <div class="calendar-container">
+
+    <div class="top-10 left-0 z-10">
+      <button
+        @click="weeklyOpen = !weeklyOpen"
+        class="flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-pink-300 to-purple-400 text-white rounded-bl-lg shadow-lg hover:from-pink-600 hover:to-purple-700 transition"
+      >
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
+        </svg>
+        Weekly Goals
+        <svg :class="{'rotate-180': weeklyOpen}" class="w-4 h-4 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
+        </svg>
+      </button>
+      <!-- Expanded panel -->
+      <transition name="slide">
+        <div v-if="weeklyOpen"
+             class=" right-0 mt-2 w-80 bg-blue rounded-lg shadow-xl border p-4">
+          <h4 class="font-bold text-lg mb-3 flex items-center">
+            You got this!
+            ₊✩‧₊˚౨ৎ˚₊✩‧₊
+            <button @click.stop="addGoal" class="ml-auto text-green-600 hover:text-green-800">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
+              </svg>
+            </button>
+          </h4>
+      <transition-group name="fade" tag="div" class="space-y-2">
+            <div v-for="(goal, idx) in weeklyGoals" :key="idx"
+                 class="flex items-center gap-2 bg-gray-50 p-2 rounded">
+              <input type="checkbox"
+                     :checked="goal.done"
+                     @change="toggleGoal(idx, $event.target.checked)"
+                     class="w-5 h-5 text-indigo-600 rounded focus:ring-indigo-500"/>
+              <input v-model="weeklyGoals[idx].text"
+                     @blur="saveWeeklyGoals"
+                     @keyup.enter="saveWeeklyGoals"
+                     class="flex-1 bg-transparent border-b border-transparent focus:border-indigo-500 focus:outline-none"
+                     :class="{ 'line-through text-gray-500': goal.done }" />
+              <button @click.stop="removeGoal(idx)" class="text-red-500 hover:text-red-700">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                        d="M6 18L18 6M6 6l12 12" />
+                </svg>
+              </button>
+            </div>
+          </transition-group>
+          <p v-if="!weeklyGoals.length" class="text-sm text-gray-500 italic">
+            Let's be productive this week! Click + to add goals (˶ᵔ ᵕ ᵔ˶)
+          </p>
+
+          <div class="mt-3 flex justify-end">
+            <button @click="saveWeeklyGoals"
+                    :disabled="savingWeekly"
+                    class="px-3 py-1 bg-blue-300 text-white text-sm rounded hover:bg-blue-500 disabled:opacity-50">
+              {{ savingWeekly ? 'Saving...' : 'Save' }}
+            </button>
+          </div>
+        </div>
+      </transition>
+    </div>
+
+
     <!-- months -->
     <div class="flex items-center justify-between mb-4">
       <button @click="prevMonth" class="px-3 py-1 bg-gray-200 rounded hover:bg-gray-300">
@@ -8,7 +72,7 @@
       <h3 class="text-lg font-bold">
         {{ monthNames[currentMonth] }} {{ currentYear }}
       </h3>
-      <button @click="nextMonth" class="px-3 py-1 bg-gray-200 rounded hover:bg-gray-300">
+      <button @click="nextMonth" class="px-3 py-1 bg-gray-200 rounded hover:bg-gray nxt">
         Next
       </button>
     </div>
@@ -40,12 +104,10 @@
     </div>
 
     <!-- TODAY'S TO-DO LIST -->
-    <div v-if="isTodayMonth" class="mt-8 p-6 bg-purple-50 rounded-lg shadow-lg border-2 border-pink-300">
+    <div v-if="isTodayMonth" class="mt-8 p-6 bg-purple-50 rounded-lg shadow-lg border-2 border-purple-50">
       <h3 class="text-lg font-bold text-black mb-3 flex items-center">
         <span class="mr-2">Here's what we have to do today!ᕙ(  •̀ ᗜ •́  )ᕗ</span>
-        <span class="text-sm font-normal text-blue-400">
-          
-        </span>
+        <span class="text-sm font-normal text-blue-400"></span>
       </h3>
 
       <!-- delete tasks-->
@@ -71,15 +133,14 @@
             {{ task.text }}
           </span>
 
-          <!-- dlete tasks -->
+          <!-- delete tasks -->
           <button
             @click.stop="deleteTask(index)"
             class="text-red-400 hover:text-red-600 transition"
             title="Delete task"
           >
-            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" class="size-5">
-  <path d="M2 3a1 1 0 0 0-1 1v1a1 1 0 0 0 1 1h16a1 1 0 0 0 1-1V4a1 1 0 0 0-1-1H2Z" />
-  <path fill-rule="evenodd" d="M2 7.5h16l-.811 7.71a2 2 0 0 1-1.99 1.79H4.802a2 2 0 0 1-1.99-1.79L2 7.5Zm5.22 1.72a.75.75 0 0 1 1.06 0L10 10.94l1.72-1.72a.75.75 0 1 1 1.06 1.06L11.06 12l1.72 1.72a.75.75 0 1 1-1.06 1.06L10 13.06l-1.72 1.72a.75.75 0 0 1-1.06-1.06L8.94 12l-1.72-1.72a.75.75 0 0 1 0-1.06Z" clip-rule="evenodd" />
+           <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="size-6">
+  <path stroke-linecap="round" stroke-linejoin="round" d="m20.25 7.5-.625 10.632a2.25 2.25 0 0 1-2.247 2.118H6.622a2.25 2.25 0 0 1-2.247-2.118L3.75 7.5m6 4.125 2.25 2.25m0 0 2.25 2.25M12 13.875l2.25-2.25M12 13.875l-2.25 2.25M3.375 7.5h17.25c.621 0 1.125-.504 1.125-1.125v-1.5c0-.621-.504-1.125-1.125-1.125H3.375c-.621 0-1.125.504-1.125 1.125v1.5c0 .621.504 1.125 1.125 1.125Z" />
 </svg>
 
           </button>
@@ -98,8 +159,8 @@
           @keyup.enter="addTask"
           type="text"
           placeholder="add new task...."
-          class="flex-1 px-3 py-2 text-sm border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-700"
-        /> *ੈ✩‧₊˚
+          class="flex-1 px-3 py-2 text-sm border rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-400"
+        />*ੈ✩‧₊˚
         <button
           @click="addTask"
           class="px-4 py-2 bg-blue-200 text-black text-sm rounded hover:bg-blue-400 transition"
@@ -117,19 +178,21 @@
 
       <textarea v-model="dayNotes"
                 class="w-full p-3 border rounded-lg mb-3"
-                placeholder="Add notes for this day..."
+                placeholder="Set reminders and events!"
                 rows="2"></textarea>
 
       <div class="flex gap-2">
         <button @click="saveDay"
                 :disabled="saving"
                 class="px-4 py-2 bg-blue-100 text-black rounded hover:bg-blue-400">
-          {{ saving ? 'Saving…' : 'Set Reminder' }}
+          Save
         </button>
         <button @click="cancelEdit"
-                class="px-4 py-2 bg-gray-300 text-gray-700 rounded hover:bg-gray-400">
+                class="px-4 py-2 bg-gray-200 text-black rounded hover:bg-gray-300">
           Cancel
+              
         </button>
+        𓇼 ⋆.˚ 𓆉 𓆝 𓆡⋆.˚ 𓇼
       </div>
 
       <p v-if="saved" class="mt-3 text-green-600 font-medium">Saved!</p>
@@ -145,14 +208,69 @@ const props = defineProps({
   plans: Object,
   currentMonth: Number,
   currentYear: Number,
+  weeklyGoals:  Array,
 });
-
+// Weekly Goals 
+const weeklyOpen = ref(false);
+const weeklyGoals = ref([]);          
+const savingWeekly = ref(false);
 const selectedDay = ref(null);
 const dayNotes = ref('');
 const saving = ref(false);
 const saved = ref(false);
 const newTask = ref('');
+//from props 
+onMounted(() => {
+  if (Array.isArray(props.weeklyGoals)) {
+    weeklyGoals.value = props.weeklyGoals.map(g => ({
+      text: g.text ?? g,   
+      done: !!g.done
+    }));
+  }
+});
 
+// ───── Weekly Goal Helpers ─────
+const addGoal = () => {
+  weeklyGoals.value.push({ text: '', done: false });
+};
+
+const toggleGoal = (idx, done) => {
+  weeklyGoals.value[idx].done = done;
+  saveWeeklyGoals();
+};
+import { nextTick } from 'vue';
+const removeGoal = async(idx) => {
+  if (confirm('Delete this goal?')) {
+    weeklyGoals.value.splice(idx, 1);
+    await nextTick();
+    saveWeeklyGoals();
+  }
+};
+
+const saveWeeklyGoals = async () => {
+  if (savingWeekly.value) return;
+  savingWeekly.value = true;
+
+  const validGoals = weeklyGoals.value
+    .map(g => ({ text: (g.text || '').trim(), done: !!g.done }))
+    .filter(g => g.text.length > 0);
+
+  const form = useForm({ weekly_goals: validGoals });
+
+  form.post(route('plan.weekly.store'), {
+    preserveScroll: true,
+    onSuccess: () => {
+      savingWeekly.value = false;
+     
+      //alert(ok);
+    },
+    onError: (errors) => {
+      savingWeekly.value = false;
+      console.error('Weekly save error:', errors);
+      alert('Save failed: ' + Object.values(errors).join(', '));
+    },
+  });
+};
 const today = new Date();
 const monthNames = [
   'January', 'February', 'March', 'April', 'May', 'June',
@@ -179,9 +297,30 @@ const formatDate = (day) => {
 };
 
 const hasPlan = (day) => !!props.plans[formatDate(day)];
-const plan = (day) => props.plans[formatDate(day)] ?? { notes: '', tasks: [] };
-const todayPlan = computed(() => plan(today.getDate()));
+const plan = (day) => {
+  const dateKey = formatDate(day);
+  if (isToday(day)) {
+    return todayPlan.value;
+  }
+  return props.plans[dateKey] ?? { notes: '', tasks: [] };
+};
+const todayPlan = ref({ notes: '', tasks: [] });
 
+
+onMounted(() => {
+  const todayKey = formatDate(today.getDate());
+  const freshPlan = props.plans[todayKey] ?? { notes: '', tasks: [] };
+  todayPlan.value = {
+    notes: freshPlan.notes ?? '',
+    tasks: Array.isArray(freshPlan.tasks) ? [...freshPlan.tasks] : []
+  };
+
+  // current month highlighted
+  if (props.currentYear === today.getFullYear() && props.currentMonth === today.getMonth()) {
+    selectedDay.value = today.getDate();
+    dayNotes.value = todayPlan.value.notes ?? '';
+  }
+});
 const selectDay = (day) => {
   selectedDay.value = day;
   dayNotes.value = plan(day).notes ?? '';
@@ -212,21 +351,51 @@ const saveDay = () => {
       saved.value = true;
       setTimeout(() => location.reload(), 800);
     },
-    onError: () => {
+    onError: (errors) => {
       saving.value = false;
-      alert('Error saving plan.');
+      console.error('Save day error:', errors);
+      alert('Error saving notes: ' + JSON.stringify(errors));
     },
   });
 };
 
 // === sticky note like effect ===
+
+const saveTasks = async (updatedTasks) => {
+  
+  todayPlan.value.tasks = updatedTasks;
+
+  const form = useForm({
+    date: formatDate(today.getDate()),
+    notes: todayPlan.value.notes || '',
+    tasks: updatedTasks,
+  });
+
+  // send to server
+  form.post(route('plan.store'), {
+    preserveScroll: true,
+    preserveState: true,
+    replace: true,
+  
+    onSuccess: () => {
+      //will add if necessary
+      //alert('Seize the Day!');
+    },
+    // On error: revert changes
+    onError: (errors) => {
+      console.error('Task save failed:', errors);
+      alert('Failed to save task. Reverting...');
+      // Re-fetch plans to revert
+      window.location.reload();
+    },
+  });
+};
+
 const addTask = () => {
   if (!newTask.value.trim()) return;
 
-  const updatedTasks = [
-    ...(todayPlan.value.tasks || []),
-    { text: newTask.value.trim(), done: false }
-  ];
+  const newTaskObj = { text: newTask.value.trim(), done: false };
+  const updatedTasks = [...(todayPlan.value.tasks || []), newTaskObj];
 
   saveTasks(updatedTasks);
   newTask.value = '';
@@ -238,26 +407,11 @@ const toggleTask = (index, done) => {
   saveTasks(updatedTasks);
 };
 
-// NEW: DELETE TASK
 const deleteTask = (index) => {
   if (!confirm('Delete this task?')) return;
 
   const updatedTasks = todayPlan.value.tasks.filter((_, i) => i !== index);
   saveTasks(updatedTasks);
-};
-
-// === SAVE TASKS ===
-const saveTasks = (tasks) => {
-  const form = useForm({
-    date: formatDate(today.getDate()),
-    notes: todayPlan.value.notes || '',
-    tasks: tasks,
-  });
-
-  form.post(route('plan.store'), {
-    preserveScroll: true,
-    onFinish: () => location.reload(),
-  });
 };
 
 // Navigation
@@ -290,10 +444,17 @@ onMounted(() => {
   -webkit-box-orient: vertical;
 }
 
-/* Fade animation for delete */
+
 .fade-enter-active, .fade-leave-active {
   transition: all 0.3s ease;
 }
+/* Fade effect for the lists */
+.fade-enter-active, .fade-leave-active { transition: all .25s ease; }
+.fade-enter-from, .fade-leave-to { opacity: 0; transform: translateY(-8px); }
+
+
+.slide-enter-active, .slide-leave-active { transition: all .3s ease; }
+.slide-enter-from, .slide-leave-to { opacity: 0; transform: translateY(-12px); }
 .fade-enter-from, .fade-leave-to {
   opacity: 0;
   transform: translateY(-10px);
