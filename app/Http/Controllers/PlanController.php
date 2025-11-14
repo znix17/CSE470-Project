@@ -9,9 +9,7 @@ use Inertia\Inertia;
 
 class PlanController extends Controller
 {
-    /**
-     * Show the create plan page with monthly calendar
-     */
+   
     public function create(Request $request)
     {   
         $year  = $request->query('year', now()->year);
@@ -27,10 +25,7 @@ class PlanController extends Controller
             $year++;
         }
 
-
         $plans = Auth::user()
-
-
             ->dayPlans()
             ->whereYear('date', $year)
             ->whereMonth('date', $month+1)
@@ -51,28 +46,56 @@ class PlanController extends Controller
         ]);
     }
 
-    /**
-     * Store or update a day's plan
-     */
+
+    public function storeWeekly(Request $request)
+    {
+        if ($request->has('weekly_goals')) {
+            $request->validate([
+                'weekly_goals' => 'present|array',
+                'weekly_goals.*.text' => 'required|string|min:1',
+                'weekly_goals.*.done' => 'sometimes|boolean',
+            ]);
+        }
+
+        $goals = $request->input('weekly_goals', []);
+
+        $cleanGoals = collect($goals)
+            ->map(fn($g) => [
+                'text' => trim($g['text'] ?? ''),
+                'done' => (bool)($g['done'] ?? false)
+            ])
+            ->filter(fn($g) => $g['text'] !== '')
+            ->values()
+            ->all();
+
+        Auth::user()->update(['weekly_goals' => $cleanGoals]);
+
+        
+        return back();
+    }
+
+ 
     public function store(Request $request)
     {
         $request->validate([
-            'date' => 'required|date',
-            'notes' => 'nullable|string',
-            'tasks' => 'nullable|array',
+            'date'   => 'required|date',
+            'notes'  => 'nullable|string',
+            'tasks'  => 'nullable|array',
+            'tasks.*.text' => 'required|string',
+            'tasks.*.done' => 'boolean',
         ]);
 
         DayPlan::updateOrCreate(
             [
-                
-                'date' => $request->date,
+                'user_id' => Auth::id(),
+                'date'    => $request->date,
             ],
-            ['user_id' => Auth::id(),
+            [
                 'notes' => $request->notes,
                 'tasks' => $request->tasks ?? [],
             ]
         );
 
-        return back()->with('success', 'Plan saved successfully!');
+        return back();
     }
 }
