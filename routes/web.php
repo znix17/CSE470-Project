@@ -42,5 +42,6 @@ use App\Http\Controllers\PlanController;
 Route::middleware(['auth'])->group(function () {
     Route::get('/plan/create', [PlanController::class, 'create'])->name('plan.create');
     Route::post('/plan/day', [PlanController::class, 'store'])->name('plan.store');
+    Route::post('/plan/weekly', [PlanController::class, 'storeWeekly'])->name('plan.weekly.store');
 });
 require __DIR__.'/auth.php';
