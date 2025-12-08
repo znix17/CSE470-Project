@@ -16,10 +16,24 @@ createInertiaApp({
             import.meta.glob('./Pages/**/*.vue'),
         ),
     setup({ el, App, props, plugin }) {
-        return createApp({ render: () => h(App, props) })
+        const vueApp = createApp({ render: () => h(App, props) })
             .use(plugin)
             .use(ZiggyVue)
             .mount(el);
+
+        // REDIRECT 
+        window.addEventListener('pageshow', function(event) {
+            // Page restored from bf cache
+            if (event.persisted) {
+                
+                const user = window.Laravel?.user || props?.auth?.user|| props?.laravelUser;
+                if (!user) {
+                    window.location.href = '/login';
+                }
+            }
+        });
+
+        return vueApp;
     },
     progress: {
         color: '#4B5563',
