@@ -15,6 +15,11 @@ Route::get('/', function () {
     ]);
 });
 
+use App\Http\Controllers\WeatherController;
+Route::get('/weather', [WeatherController::class, 'getWeather'])
+    ->middleware(['auth', 'verified', PreventBackHistory::class]);
+
+
 use App\Http\Controllers\DashboardController;
 Route::get('/dashboard', [DashboardController::class, 'index'])
     ->middleware([ 'auth', 'verified', PreventBackHistory::class ])
