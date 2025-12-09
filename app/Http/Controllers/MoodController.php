@@ -27,7 +27,6 @@ class MoodController extends Controller
             ]
         );
 
-        // returning simple json for frontend convenience
         return response()->json([
             'ok' => true,
             'mood' => $mood->mood,
@@ -35,7 +34,7 @@ class MoodController extends Controller
         ]);
     }
 
-    // Return today's mood
+ 
     public function today()
     {
         $date = Carbon::now()->toDateString();
@@ -54,7 +53,7 @@ class MoodController extends Controller
         ]);
     }
 
-    // Optional: week history (if you later want it)
+    
     public function week()
     {
         $from = Carbon::now()->subDays(6)->toDateString();
