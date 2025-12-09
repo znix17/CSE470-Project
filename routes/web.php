@@ -51,5 +51,13 @@ Route::middleware([ 'auth', PreventBackHistory::class ])->group(function () {
     Route::post('/plan/day', [PlanController::class, 'store'])->name('plan.store');
     Route::post('/plan/weekly', [PlanController::class, 'storeWeekly'])->name('plan.weekly.store');
 });
+use App\Http\Controllers\MoodController;
+
+Route::middleware(['auth', 'verified', PreventBackHistory::class])->group(function () {
+    Route::post('/mood', [MoodController::class, 'store'])->name('mood.store');
+    Route::get('/mood/today', [MoodController::class, 'today'])->name('mood.today');
+    // optional:
+    Route::get('/mood/week', [MoodController::class, 'week'])->name('mood.week');
+});
 
 require __DIR__.'/auth.php';

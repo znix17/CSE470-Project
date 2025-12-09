@@ -131,9 +131,9 @@ onMounted(() => {
   }, 300);
 });
 
-// ----------------------------------------------------
-// Analog Clock (Modern Glassy Pastel)
-// ----------------------------------------------------
+
+// Analog Clock
+
 const hourDeg = ref(0);
 const minuteDeg = ref(0);
 const secondDeg = ref(0);
@@ -144,9 +144,9 @@ function updateClock() {
   const min = now.getMinutes();
   const hr = now.getHours() % 12;
 
-  secondDeg.value = sec * 6;             // 360 / 60
-  minuteDeg.value = min * 6 + sec * 0.1; // smooth movement
-  hourDeg.value   = hr * 30 + min * 0.5; // 360 / 12
+  secondDeg.value = sec * 6;        
+  minuteDeg.value = min * 6 + sec * 0.1; 
+  hourDeg.value   = hr * 30 + min * 0.5; 
 
   requestAnimationFrame(updateClock);
 }
@@ -155,6 +155,65 @@ onMounted(() => {
   updateClock();
 });
 
+//mood tracker feature
+const moodOptions = [
+  { key: 'sad', label: 'Sad', emoji: '😢', color: 'from-purple-100 to-purple-200' },
+  { key: 'angry', label: 'Angry', emoji: '😠', color: 'from-rose-100 to-rose-200' },
+  { key: 'anxious', label: 'Anxious', emoji: '😟', color: 'from-yellow-100 to-yellow-200' },
+  { key: 'normal', label: 'Normal', emoji: '😐', color: 'from-gray-100 to-gray-200' },
+  { key: 'indifferent', label: 'Indifferent', emoji: '🤷', color: 'from-slate-100 to-slate-200' },
+  { key: 'happy', label: 'Happy', emoji: '😊', color: 'from-emerald-100 to-emerald-200' },
+  { key: 'relaxed', label: 'Relaxed', emoji: '😌', color: 'from-cyan-100 to-cyan-200' },
+];
+
+const selectedMood = ref(null);
+const savingMood = ref(false);
+const moodMessage = ref('');
+
+
+async function loadTodayMood() {
+  try {
+    const res = await fetch('/mood/today', { headers: { 'X-Requested-With': 'XMLHttpRequest' }});
+    if (!res.ok) return;
+    const data = await res.json();
+    //  { mood: 'happy', date: '2025-12-10' }
+    selectedMood.value = data?.mood ?? null;
+  } catch (e) {
+    // ignore silently (UI will allow setting)
+  }
+}
+
+
+async function saveMood(moodKey) {
+  if (savingMood.value) return;
+  savingMood.value = true;
+  moodMessage.value = '';
+  try {
+
+    await Inertia.post('/mood', { mood: moodKey }, {
+      onSuccess: () => {
+        selectedMood.value = moodKey;
+        moodMessage.value = 'Mood saved!';
+      },
+      onError: () => {
+        moodMessage.value = 'Could not save mood.';
+      },
+      onFinish: () => {
+        savingMood.value = false;
+        setTimeout(() => (moodMessage.value = ''), 2200);
+      }
+    });
+  } catch (e) {
+    savingMood.value = false;
+    moodMessage.value = 'Could not save mood.';
+    setTimeout(() => (moodMessage.value = ''), 2200);
+  }
+}
+
+onMounted(() => {
+  
+  loadTodayMood();
+});
 </script>
 
 <template>
@@ -166,24 +225,24 @@ onMounted(() => {
     </template>
 
     <div class="py-8">
-      <div class="mx-auto max-w-7xl sm:px-6 lg:px-8">
+      <div class="mx-auto max-w-7xl sm:px-5 lg:px-10">
 
-        <!-- Greetings + Clock + Quote -->
-        <div class="flex flex-col md:flex-row md:items-center md:justify-between mb-4 gap-4">
+        <!-- right column stacked-->
+        <div class="flex flex-col md:flex-row items-start md:justify-between mb-0 gap-0">
 
           <!-- Greeting -->
           <div
-            class="bg-white/70 backdrop-blur-md shadow-sm rounded-xl p-5 border border-gray-100 
+            class="bg-pink-100/70 backdrop-blur-md shadow-sm rounded-xl p-5 border border-gray-100 
                    transition-all duration-300 hover:shadow-md"
           >
             <h1 class="text-2xl font-bold text-gray-800">
-              Greetings |˶˙ᵕ˙ ﾉﾞ! {{ $page.props.auth.user.name }}!
+              Greetings |˶˙ᵕ˙ ﾉﾞ{{ $page.props.auth.user.name }}!
             </h1>
             <p class="text-gray-600 mt-2 text-sm">Ready to take on the day?</p>
           </div>
 
           <!-- Clock -->
-          <div class="clock-container">
+          <div class="clock-container self-start">
 
             <!--hrs-->
             <div
@@ -209,21 +268,76 @@ onMounted(() => {
             <div class="clock-center"></div>
           </div>
 
-          <!-- Quote of the Day -->
-          <div>
-            <p class="text-xs font-semibold text-gray-700 uppercase tracking-wide mb-2">
-              Here's your quote of the day!
-            </p>
-            <p class="text-lg font-medium leading-snug min-h-[100px]">
-              {{ typedQuote }}
-            </p>
-          </div>
+          <!-- right column -->
+          <div class="flex flex-col gap-4 w-full max-w-xs self-start">
 
-        </div>
+            <!-- Quote of the Day -->
+            <div>
+              <p class="text-xs font-semibold text-gray-700 uppercase tracking-wide mb-2">
+                Here's your quote of the day!
+              </p>
+              <p class="text-lg font-medium leading-snug min-h-[50px]">
+                {{ typedQuote }}
+              </p>
+            </div>
+
+            <!--mood tracker -->
+            <div
+              class="p-4 rounded-2xl shadow-sm max-w-xs border border-white/40 backdrop-blur-md bg-white/50"
+              aria-live="polite"
+            >
+              <div class="flex items-center justify-between mb-3">
+                <div>
+                  <p class="text-xs font-semibold text-gray-700 uppercase tracking-wide">How are you feeling today?</p>
+      
+                </div>
+
+                <div class="text-xs text-gray-500">
+                  <button
+                    class="text-indigo-600 shadow-sm rounded hover:shadow md text-xs"
+                    @click="() => { window.location = '/mood' }"
+                  >
+                    Check your mood report →
+                  </button>
+                </div>
+              </div>
+
+              <!-- Bubbles Row -->
+              <div class="flex gap-3 items-center flex-wrap">
+                <template v-for="m in moodOptions" :key="m.key">
+                  <button
+                    class="relative flex items-center justify-center w-10 h-10 rounded-full shadow-sm transform transition-all duration-200"
+                    :class="{
+                      'ring-2 ring-indigo-300 scale-110': selectedMood === m.key,
+                      'opacity-90': selectedMood !== m.key
+                    }"
+                    :style="{
+                      background: selectedMood === m.key ? 'linear-gradient(135deg, rgba(255,255,255,0.35), rgba(255,255,255,0.15))' : '',
+                    }"
+                    @click="() => saveMood(m.key)"
+                    :title="m.label"
+                  >
+                    <span class="text-lg" aria-hidden="true">{{ m.emoji }}</span>
+                    <span class="sr-only">{{ m.label }}</span>
+                  </button>
+                </template>
+
+                <!-- record mood-->
+                <div class="ml-2 text-sm text-gray-600">
+                  <span v-if="savingMood">Saving...</span>
+                  <span v-else-if="moodMessage">{{ moodMessage }}</span>
+                  <span v-else-if="selectedMood">Saved: {{ selectedMood }}</span>
+                </div>
+              </div>
+            </div>
+
+          </div> <!-- end right olumn -->
+
+        </div> <!-- end top layout row -->
 
         <!-- Weather Widget -->
         <div
-          class="shadow-sm rounded-2xl p-3 mb-4 bg-gradient-to-br max-w-sm border border-white/40
+          class="shadow-sm rounded-2xl p-2 mb-5 bg-gradient-to-br max-w-xs border border-white/40
                  backdrop-blur-sm"
           :class="weatherGradient"
         >
@@ -360,4 +474,28 @@ onMounted(() => {
   color: rgba(0, 0, 0, 0.65);
   margin-top: 5.5px;
 }
+
+.mood-bubble {
+  width: 40px;
+  height: 40px;
+  border-radius: 9999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 18px;
+  cursor: pointer;
+  transition: transform .18s ease, box-shadow .18s ease;
+  box-shadow: 0 2px 8px rgba(16,24,40,0.06);
+  border: 1px solid rgba(255,255,255,0.5);
+}
+.mood-bubble:hover { transform: translateY(-4px) scale(1.06); }
+.mood-bubble.selected {
+  transform: scale(1.12);
+  box-shadow: 0 6px 20px rgba(88, 118, 255, 0.14);
+  border-color: rgba(99,102,241,0.35);
+}
+
+
+.sr-only { position:absolute !important; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap; border:0; }
 </style>
+
