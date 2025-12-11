@@ -9,7 +9,7 @@ class Mood extends Model
 {
     use HasFactory;
 
-    protected $fillable = ['user_id', 'mood', 'date'];
+    protected $fillable = ['user_id', 'mood', 'date','note'];
 
     protected $casts = [
         'date' => 'date',
@@ -17,6 +17,6 @@ class Mood extends Model
 
     public function user()
     {
-        return $this->belongsTo(User::class);
+        return $this->belongsTo(\App\Models\User::class);
     }
 }

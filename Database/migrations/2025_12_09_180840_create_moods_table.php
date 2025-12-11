@@ -14,6 +14,7 @@ return new class extends Migration
             $table->string('mood', 50);
             $table->date('date')->index();
             $table->timestamps();
+            $table->text('note')->nullable();
             $table->unique(['user_id', 'date']);
         });
     }

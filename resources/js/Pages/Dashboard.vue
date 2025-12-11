@@ -3,6 +3,12 @@ import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import { Head } from '@inertiajs/vue3';
 import { Link } from '@inertiajs/vue3';
 import { ref, onMounted, computed } from 'vue';
+import { router } from '@inertiajs/vue3';
+
+const goToMoodReport = () => {
+  router.visit('/mood');
+};
+
 
 const weather = ref(null);
 const loadingWeather = ref(true);
@@ -102,7 +108,7 @@ onMounted(async () => {
 
 const quotes = [
   "Every day is a new chance to grow.",
-  "You are capable of amazing things.",
+  "You're capable of amazing things.",
   "Small steps still move you forward.",
   "Breathe. You’re doing great.",
   "good things come to those who work for it!."
@@ -183,31 +189,41 @@ async function loadTodayMood() {
   }
 }
 
-
+import axios from "axios";
 async function saveMood(moodKey) {
+  console.log("CLICKED:", moodKey); 
   if (savingMood.value) return;
+
   savingMood.value = true;
   moodMessage.value = '';
-  try {
 
-    await Inertia.post('/mood', { mood: moodKey }, {
-      onSuccess: () => {
-        selectedMood.value = moodKey;
-        moodMessage.value = 'Mood saved!';
+  try {
+    const res = await fetch('/mood', {
+      method: 'POST',
+      headers: {
+        'Accept': 'application/json',
+        'Content-Type': 'application/json',
+        'X-Requested-With': 'XMLHttpRequest',
+        'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content
       },
-      onError: () => {
-        moodMessage.value = 'Could not save mood.';
-      },
-      onFinish: () => {
-        savingMood.value = false;
-        setTimeout(() => (moodMessage.value = ''), 2200);
-      }
+      body: JSON.stringify({ mood: moodKey })
     });
-  } catch (e) {
-    savingMood.value = false;
+
+    const data = await res.json();
+
+    if (data.ok) {
+      selectedMood.value = moodKey;
+      moodMessage.value = 'Mood updated!';
+    } else {
+      moodMessage.value = 'Could not save mood.';
+    }
+
+  } catch (err) {
     moodMessage.value = 'Could not save mood.';
-    setTimeout(() => (moodMessage.value = ''), 2200);
   }
+
+  savingMood.value = false;
+  setTimeout(() => (moodMessage.value = ''), 2000);
 }
 
 onMounted(() => {
@@ -218,6 +234,10 @@ onMounted(() => {
 
 <template>
   <Head title="Dashboard" />
+  
+  
+    
+
 
   <AuthenticatedLayout>
     <template #header>
@@ -295,7 +315,7 @@ onMounted(() => {
                 <div class="text-xs text-gray-500">
                   <button
                     class="text-indigo-600 shadow-sm rounded hover:shadow md text-xs"
-                    @click="() => { window.location = '/mood' }"
+                    @click="goToMoodReport"
                   >
                     Check your mood report →
                   </button>
@@ -314,7 +334,7 @@ onMounted(() => {
                     :style="{
                       background: selectedMood === m.key ? 'linear-gradient(135deg, rgba(255,255,255,0.35), rgba(255,255,255,0.15))' : '',
                     }"
-                    @click="() => saveMood(m.key)"
+                    @click="saveMood(m.key)"
                     :title="m.label"
                   >
                     <span class="text-lg" aria-hidden="true">{{ m.emoji }}</span>
