@@ -27,6 +27,16 @@ const emojiMap = {
   relaxed: '😌',
 };
 
+const moodColors = {
+  sad: "bg-blue-200",
+  angry: "bg-red-200",
+  anxious: "bg-yellow-200",
+  normal: "bg-gray-200",
+  indifferent: "bg-gray-300",
+  happy: "bg-green-200",
+  relaxed: "bg-purple-200",
+};
+
 const today = new Date();
 const currentMonth = today.getMonth();
 const currentYear = today.getFullYear();
@@ -87,7 +97,7 @@ const weekdayLabels = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
         <Link href="/dashboard" class="text-sm text-indigo-600 hover:underline">Back to dashboard</Link>
       </div>
 
-
+  
       <div class="grid grid-cols-1 sm:grid-cols-4 gap-4 mb-6">
         <div class="p-4 rounded-2xl bg-white/70 backdrop-blur-md shadow-sm border border-gray-100">
           <div class="text-xs text-gray-500">Most common</div>
@@ -114,7 +124,6 @@ const weekdayLabels = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
         </div>
       </div>
 
-
       <div class="grid grid-cols-1 lg:grid-cols-3 gap-4 mb-6">
 
         <div class="lg:col-span-2 p-4 rounded-2xl bg-gradient-to-br from-indigo-50 to-white shadow-sm border border-white/40 flex items-center justify-center text-gray-500 text-sm">
@@ -137,13 +146,19 @@ const weekdayLabels = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
           </div>
 
           <div class="grid grid-cols-7 gap-1 text-center text-sm">
+
             <div v-for="n in offset" :key="'empty-'+n" class="p-2"></div>
 
-            <div v-for="day in daysInMonth" :key="day"
+            <div v-for="day in daysInMonth"
+                 :key="day"
                  class="border rounded p-3 min-h-28 cursor-default transition"
-                 :class="{ 'bg-blue-50': isToday(day) }">
+                 :class="[
+                   isToday(day) ? 'ring-2 ring-indigo-400' : '',
+                   moodColors[moodByDate[formatDateKey(day)]?.mood] ?? ''
+                 ]">
 
               <div class="text-sm font-medium text-gray-700">{{ day }}</div>
+
               <div class="mt-3 text-2xl">
                 <span v-if="moodByDate[formatDateKey(day)]">
                   {{ moodByDate[formatDateKey(day)].emoji }}
@@ -154,7 +169,7 @@ const weekdayLabels = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
           </div>
 
           <div class="mt-3 text-xs text-gray-500">
-            The empty boxes represent the days you forgot to track your mood:D
+            The empty boxes represent the days you forgot to track your mood 
           </div>
         </div>
 
