@@ -1,7 +1,51 @@
 <script setup>
 import { Head, Link } from '@inertiajs/vue3';
-import { computed, ref } from 'vue';
+import { computed, ref, onMounted } from 'vue';
 
+import { Chart } from 'chart.js/auto';
+
+const sparkRef= ref(null);
+onMounted(() => {
+  if (!props.history?.length) return;
+
+  const ctx = sparkRef.value.getContext('2d');
+
+  const moodValueMap = {
+    sad: 1,
+    angry: 2,
+    anxious: 3,
+    indifferent: 3,
+    normal: 5,            
+    relaxed: 5,
+    happy: 6,
+  };
+
+  const labels = props.history.map(h => h.date);
+  const values = props.history.map(h => moodValueMap[h.mood] ?? 3);
+
+  new Chart(ctx, {
+    type: 'line',
+    data: {
+      labels,
+      datasets: [
+        {
+          data: values,
+          borderWidth: 2,
+          tension: 0.4,
+          borderColor: 'rgba(99,102,241,0.9)',
+          backgroundColor: 'rgba(99,102,241,0.15)',
+          pointRadius: 2,
+          pointHoverRadius: 4
+        }
+      ]
+    },
+    options: {
+      plugins: { legend: { display: false } },
+      scales: { x: { display: false }, y: { display: false } },
+      maintainAspectRatio: false
+    }
+  });
+});
 const props = defineProps({
   history: Array,
   summary: Object,
@@ -29,12 +73,12 @@ const emojiMap = {
 
 const moodColors = {
   sad: "bg-blue-200",
-  angry: "bg-red-200",
-  anxious: "bg-yellow-200",
+  angry: "bg-red-400",
+  anxious: "bg-purple-400",
   normal: "bg-gray-200",
   indifferent: "bg-gray-300",
   happy: "bg-green-200",
-  relaxed: "bg-purple-200",
+  relaxed: "bg-yellow-200",
 };
 
 const today = new Date();
@@ -124,11 +168,15 @@ const weekdayLabels = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
         </div>
       </div>
 
-      <div class="grid grid-cols-1 lg:grid-cols-3 gap-4 mb-6">
+      <div class="grid grid-cols-1 gap-4 mb-6">
 
-        <div class="lg:col-span-2 p-4 rounded-2xl bg-gradient-to-br from-indigo-50 to-white shadow-sm border border-white/40 flex items-center justify-center text-gray-500 text-sm">
-          Mood graph coming soon!
+        <div class="lg:col-span-1 p-4 rounded-2xl bg-gradient-to-br from-indigo-50 to-white shadow-sm border border-white/40">
+          <div class="text-xs text-gray-500 mb-2">Mood Trend</div>
+          <div class="w-full h-40">
+            <canvas ref="sparkRef"></canvas>
+          </div>
         </div>
+
 
         <!-- calendar -->
         <div class="p-4 rounded-2xl bg-white/70 backdrop-blur-md shadow-sm border border-gray-100">
