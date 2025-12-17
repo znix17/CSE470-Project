@@ -326,17 +326,17 @@ onMounted(() => {
               <div class="flex gap-3 items-center flex-wrap">
                 
                   <button
-                    v-for="m in moodOptions" :key="m.key"
-                    class="relative flex items-center justify-center w-10 h-10 rounded-full shadow-sm transform transition-all duration-200"
-                    :class="{
-                      'ring-2 ring-indigo-300 scale-110': selectedMood === m.key,
-                      'opacity-90': selectedMood !== m.key
-                    }"
-                    :style="{
-                      background: selectedMood === m.key ? 'linear-gradient(135deg, rgba(255,255,255,0.35), rgba(255,255,255,0.15))' : '',
-                    }"
+                    v-for="m in moodOptions"
+                    :key="m.key"
+                    class="relative flex items-center justify-center w-10 h-10 rounded-full shadow-sm transform transition-all duration-200
+                          bg-gradient-to-br"
+                    :class="[
+                      m.color,
+                      selectedMood === m.key
+                        ? 'ring-2 ring-indigo-300 scale-110'
+                        : 'opacity-90'
+                    ]"
                     @click="saveMood(m.key)"
-                    :title="m.label"
                   >
                     <span class="text-lg" aria-hidden="true">{{ m.emoji }}</span>
                     <span class="sr-only">{{ m.label }}</span>
