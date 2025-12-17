@@ -61,5 +61,18 @@ Route::middleware(['auth', 'verified', PreventBackHistory::class])->group(functi
     Route::get('/mood/history.json', [MoodController::class, 'historyJson'])->name('mood.history.json');
 });
 
+use App\Http\Controllers\ScheduleController;
+
+Route::middleware(['auth', 'verified', PreventBackHistory::class])->group(function () {
+    Route::get('/schedule', [ScheduleController::class, 'index']) ->name('schedule.index');
+    Route::get('/schedule/create', [ScheduleController::class, 'create']);
+    Route::post('/schedule', [ScheduleController::class, 'store']);
+    Route::get('/schedule/{schedule}', [ScheduleController::class, 'show'])->name('schedule.show');
+    Route::get('/schedule/{schedule}/edit', [ScheduleController::class, 'edit'])->name('schedule.edit');
+    Route::put('/schedule/{schedule}', [ScheduleController::class, 'update'])->name('schedule.update');
+    Route::delete('/schedule/{schedule}', [ScheduleController::class, 'destroy'])->name('schedule.destroy');
+
+});
+
 
 require __DIR__.'/auth.php';

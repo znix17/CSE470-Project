@@ -52,4 +52,10 @@ class User extends Authenticatable
     {
         return $this->hasMany(\App\Models\DayPlan::class);
     }
+
+    public function schedules()
+    {
+        return $this->hasMany(Schedule::class);
+    }
+
 }

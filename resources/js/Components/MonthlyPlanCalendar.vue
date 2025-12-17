@@ -21,7 +21,7 @@
              class=" right-0 mt-2 w-80 bg-blue rounded-lg shadow-xl border p-4">
           <h4 class="font-bold text-lg mb-3 flex items-center">
             You got this!
-            ₊✩‧₊˚౨ৎ˚₊✩‧₊
+            
             <button @click.stop="addGoal" class="ml-auto text-green-600 hover:text-green-800">
               <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
@@ -106,7 +106,7 @@
     <!-- TODAY'S TO-DO LIST -->
     <div v-if="isTodayMonth" class="mt-8 p-6 bg-purple-50 rounded-lg shadow-lg border-2 border-purple-50">
       <h3 class="text-lg font-bold text-black mb-3 flex items-center">
-        <span class="mr-2">Here's what we have to do today!ᕙ(  •̀ ᗜ •́  )ᕗ</span>
+        <span class="mr-2">Here's what we have to do today!</span>
         <span class="text-sm font-normal text-blue-400"></span>
       </h3>
 
@@ -160,7 +160,7 @@
           type="text"
           placeholder="add new task...."
           class="flex-1 px-3 py-2 text-sm border rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-400"
-        />*ੈ✩‧₊˚
+        />
         <button
           @click="addTask"
           class="px-4 py-2 bg-blue-200 text-black text-sm rounded hover:bg-blue-400 transition"
@@ -192,7 +192,7 @@
           Cancel
               
         </button>
-        𓇼 ⋆.˚ 𓆉 𓆝 𓆡⋆.˚ 𓇼
+        
       </div>
 
       <p v-if="saved" class="mt-3 text-green-600 font-medium">Saved!</p>
