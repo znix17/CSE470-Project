@@ -9,17 +9,23 @@ class WeatherController extends Controller
 {
     public function getWeather(Request $request)
     {
+        $user = $request->user(); 
         $lat = $request->lat;
         $lon = $request->lon;
 
         $apiKey = config('weather.key');
         $units = config('weather.units', 'metric');
 
-        if (!$lat || !$lon) {
-            $city = config('weather.city');
-            $url = "https://api.openweathermap.org/data/2.5/weather?q=$city&appid=$apiKey&units=$units";
-        } else {
+        if ($lat && $lon) {
             $url = "https://api.openweathermap.org/data/2.5/weather?lat=$lat&lon=$lon&appid=$apiKey&units=$units";
+        } else {
+            
+            $city = trim($user?->city ?? '');
+            if ($city === '') {
+                $city = config('weather.city');
+            }
+
+            $url = "https://api.openweathermap.org/data/2.5/weather?q=$city&appid=$apiKey&units=$units";
         }
 
         $http = Http::when(app()->environment('local'), fn ($http) => $http->withoutVerifying());
@@ -31,8 +37,7 @@ class WeatherController extends Controller
 
         $data = $response->json();
 
-       
-        $city = $data['name'] ?? config('weather.city');
+        $city = $data['name'] ?? $city;
 
         return [
             'city'  => $city,
@@ -42,5 +47,6 @@ class WeatherController extends Controller
             'icon'  => $data['weather'][0]['icon'],
         ];
     }
+
 }
 

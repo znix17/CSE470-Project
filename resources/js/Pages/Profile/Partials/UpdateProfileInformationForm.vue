@@ -19,6 +19,7 @@ const user = usePage().props.auth.user;
 const form = useForm({
     name: user.name,
     email: user.email,
+    city: user.city ?? '',
 });
 </script>
 
@@ -68,6 +69,21 @@ const form = useForm({
 
                 <InputError class="mt-2" :message="form.errors.email" />
             </div>
+            <div>
+                <InputLabel for="city" value="City (for weather)" />
+
+                <TextInput
+                    id="city"
+                    type="text"
+                    class="mt-1 block w-full"
+                    v-model="form.city"
+                    placeholder="e.g. Dhaka"
+                    autocomplete="address-level2"
+                />
+
+                <InputError class="mt-2" :message="form.errors.city" />
+            </div>
+
 
             <div v-if="mustVerifyEmail && user.email_verified_at === null">
                 <p class="mt-2 text-sm text-gray-800">
