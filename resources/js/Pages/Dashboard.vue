@@ -9,6 +9,9 @@ const goToMoodReport = () => {
   router.visit('/mood');
 };
 
+const goToPomodoro = () => {
+  router.visit('/pomodoro');
+};
 
 const weather = ref(null);
 const loadingWeather = ref(true);
@@ -422,6 +425,17 @@ onMounted(() => {
               <Link href="/journals" class="block hover:underline">View Journals</Link>
             </div>
           </div>
+          <div
+            class="group bg-white/70 backdrop-blur-md p-6 rounded-2xl shadow-sm border border-gray-100 
+                  hover:shadow-md cursor-pointer transition-all"
+            @click="goToPomodoro"
+          >
+            <div class="text-lg font-semibold mb-2 text-gray-800">Pomodoro Timer</div>
+            <div class="hidden group-hover:block mt-2 text-gray-600">
+              Start a focused session →
+            </div>
+          </div>
+
 
         </div>
 

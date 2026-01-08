@@ -62,6 +62,12 @@ class User extends Authenticatable
     {
         return $this->hasMany(Journal::class);
     }
+
+    public function pomodoros()
+{
+    return $this->hasMany(Pomodoro::class);
+}
+
 }
 
 

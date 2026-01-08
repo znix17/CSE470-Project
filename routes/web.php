@@ -53,7 +53,7 @@ Route::middleware([ 'auth', 'verified'])->group(function () {
 use App\Http\Controllers\JournalController;
 use App\Http\Controllers\JournalEntryController;
 
-Route::middleware(['auth', 'verified'])->group(function () {
+Route::middleware(['auth', "verified"])->group(function () {
     Route::get('/journals', [JournalController::class, 'index'])->name('journals.index');
     Route::get('/journals/create', [JournalController::class, 'create'])->name('journals.create');
     Route::post('/journals', [JournalController::class, 'store'])->name('journals.store');
@@ -97,6 +97,13 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::put('/schedule/{schedule}', [ScheduleController::class, 'update'])->name('schedule.update');
     Route::delete('/schedule/{schedule}', [ScheduleController::class, 'destroy'])->name('schedule.destroy');
 
+});
+
+use App\Http\Controllers\PomodoroController;
+
+Route::middleware(['auth'])->group(function () {
+    Route::get('/pomodoro', [PomodoroController::class, 'index'])->name('pomodoro.index');
+    Route::post('/pomodoros', [PomodoroController::class, 'store'])->name('pomodoro.store');
 });
 
 
