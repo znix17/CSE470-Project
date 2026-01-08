@@ -4,8 +4,26 @@ use App\Http\Controllers\ProfileController;
 use Illuminate\Foundation\Application;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
-use App\Http\Middleware\PreventBackHistory;
 
+use Illuminate\Http\Request;               
+use Illuminate\Support\Facades\Auth;   
+
+
+Route::middleware(['auth', 'verified'])->group(function () {
+    Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
+    Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
+    Route::post('/profile/password', [ProfileController::class, 'updatePassword'])->name('profile.updatePassword');
+    Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
+});
+#logout route
+Route::post('/logout', function (Request $request) {
+    Auth::logout();
+
+    $request->session()->invalidate();
+    $request->session()->regenerateToken();
+
+    return redirect('/login');
+})->middleware('auth')->name('logout');
 Route::get('/', function () {
     return Inertia::render('Welcome', [
         'canLogin' => Route::has('login'),
@@ -17,43 +35,44 @@ Route::get('/', function () {
 
 use App\Http\Controllers\WeatherController;
 Route::get('/weather', [WeatherController::class, 'getWeather'])
-    ->middleware(['auth', 'verified', PreventBackHistory::class]);
+    ->middleware(['auth', 'verified']);
 
 
 use App\Http\Controllers\DashboardController;
 Route::get('/dashboard', [DashboardController::class, 'index'])
-    ->middleware([ 'auth', 'verified', PreventBackHistory::class ])
+    ->middleware([ 'auth', 'verified' ])
     ->name('dashboard');
 
 
-Route::middleware([ 'auth', 'verified', PreventBackHistory::class ])->group(function () {
+Route::middleware([ 'auth', 'verified'])->group(function () {
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
     Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
 });
 
 use App\Http\Controllers\JournalController;
-Route::middleware([ 'auth', PreventBackHistory::class ])->group(function () {
-    Route::get('/journal', [JournalController::class, 'index'])->name('journal.index');
-    
-    // temp webpage
-    Route::get('/journal/create', function() {
-        return Inertia::render('Journal/PlaceholderCreate');
-    })->name('journal.create');
+use App\Http\Controllers\JournalEntryController;
 
-    Route::get('/journal/{journal}', [JournalController::class, 'show'])->name('journal.show');
+Route::middleware(['auth'])->group(function () {
+    Route::get('/journals', [JournalController::class, 'index'])->name('journals.index');
+    Route::get('/journals/create', [JournalController::class, 'create'])->name('journals.create');
+    Route::post('/journals', [JournalController::class, 'store'])->name('journals.store');
+    Route::get('/journals/{journal}', [JournalController::class, 'show'])->name('journals.show');
+
+    Route::post('/journals/{journal}/entries', [JournalEntryController::class, 'store'])->name('journals.entries.store');
 });
 
 
+
 use App\Http\Controllers\PlanController;
-Route::middleware([ 'auth', PreventBackHistory::class ])->group(function () {
+Route::middleware([ 'auth' ])->group(function () {
     Route::get('/plan/create', [PlanController::class, 'create'])->name('plan.create');
     Route::post('/plan/day', [PlanController::class, 'store'])->name('plan.store');
     Route::post('/plan/weekly', [PlanController::class, 'storeWeekly'])->name('plan.weekly.store');
 });
 
 use App\Http\Controllers\MoodController;
-Route::middleware(['auth', 'verified', PreventBackHistory::class])->group(function () {
+Route::middleware(['auth', 'verified'])->group(function () {
     Route::post('/mood', [MoodController::class, 'store'])->name('mood.store');
     Route::get('/mood/today', [MoodController::class, 'today'])->name('mood.today');
     Route::get('/mood', [MoodController::class, 'index'])->name('mood.report');
@@ -63,7 +82,7 @@ Route::middleware(['auth', 'verified', PreventBackHistory::class])->group(functi
 
 use App\Http\Controllers\ScheduleController;
 
-Route::middleware(['auth', 'verified', PreventBackHistory::class])->group(function () {
+Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('/schedule', [ScheduleController::class, 'index']) ->name('schedule.index');
     Route::get('/schedule/create', [ScheduleController::class, 'create']);
     Route::post('/schedule', [ScheduleController::class, 'store']);

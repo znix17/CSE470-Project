@@ -11,9 +11,8 @@ return new class extends Migration
      */
     public function up(): void
     {
-        Schema::create('entries', function (Blueprint $table) {
-            $table->id();
-            $table->timestamps();
+        Schema::table('entries', function (Blueprint $table) {
+            $table->string('image_path')->nullable()->after('content');
         });
     }
 
@@ -22,6 +21,8 @@ return new class extends Migration
      */
     public function down(): void
     {
-        Schema::dropIfExists('entries');
+        Schema::table('entries', function (Blueprint $table) {
+            $table->dropColumn('image_path');//
+        });
     }
 };

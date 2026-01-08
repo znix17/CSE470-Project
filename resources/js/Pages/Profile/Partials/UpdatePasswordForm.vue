@@ -4,8 +4,8 @@ import InputLabel from '@/Components/InputLabel.vue';
 import PrimaryButton from '@/Components/PrimaryButton.vue';
 import TextInput from '@/Components/TextInput.vue';
 import { useForm } from '@inertiajs/vue3';
-import { ref } from 'vue';
-
+import { ref, computed } from 'vue';
+import zxcvbn from 'zxcvbn-lite';
 const passwordInput = ref(null);
 const currentPasswordInput = ref(null);
 
@@ -14,9 +14,19 @@ const form = useForm({
     password: '',
     password_confirmation: '',
 });
-
+const passwordStrength = computed(() => {
+  if (!form.password) return '';
+  const score = zxcvbn(form.password).score; 
+  const labels = ['Very Weak', 'Weak', 'Fair', 'Good', 'Strong'];
+  return labels[score];
+});
+const passwordColor = computed(() => {
+  if (!form.password) return 'transparent';
+  const colors = ['#EF4444', '#F97316', '#FACC15', '#3B82F6', '#22C55E'];
+  return colors[zxcvbn(form.password).score];
+});
 const updatePassword = () => {
-    form.put(route('password.update'), {
+    form.post(route('profile.updatePassword'), {
         preserveScroll: true,
         onSuccess: () => form.reset(),
         onError: () => {
@@ -78,8 +88,15 @@ const updatePassword = () => {
                 />
 
                 <InputError :message="form.errors.password" class="mt-2" />
+            
+            <div v-if="form.password" class="mt-2 flex items-center gap-2">
+                <div
+                    class="h-2 flex-1 rounded"
+                    :style="{ backgroundColor: passwordColor, transition: '0.3s' }"
+                ></div>
+                <span class="text-sm text-gray-600">{{ passwordStrength }}</span>
+                </div>
             </div>
-
             <div>
                 <InputLabel
                     for="password_confirmation"

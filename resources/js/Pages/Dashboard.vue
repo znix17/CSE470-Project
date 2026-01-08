@@ -418,8 +418,8 @@ onMounted(() => {
           >
             <div class="text-lg font-semibold mb-2 text-gray-800">Journal</div>
             <div class="hidden group-hover:block mt-2 text-gray-600">
-              <Link href="/journal/create" class="block hover:underline">Create New Journal</Link>
-              <Link href="/journal" class="block hover:underline">View Journals</Link>
+              <Link href="/journals/create" class="block hover:underline">Create New Journal</Link>
+              <Link href="/journals" class="block hover:underline">View Journals</Link>
             </div>
           </div>
 

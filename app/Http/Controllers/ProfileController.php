@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\ProfileUpdateRequest;
+use App\Http\Requests\ProfilePasswordUpdateRequest;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -10,7 +11,7 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Redirect;
 use Inertia\Inertia;
 use Inertia\Response;
-
+use Illuminate\Support\Facades\Hash;
 class ProfileController extends Controller
 {
     /**
@@ -39,7 +40,15 @@ class ProfileController extends Controller
 
         return Redirect::route('profile.edit');
     }
+    //update strong uncompromised password
+    public function updatePassword(ProfilePasswordUpdateRequest $request): RedirectResponse
+    {
+        $user = $request->user();
+        $user->password = Hash::make($request->password);
+        $user->save();
 
+        return Redirect::route('profile.edit')->with('status', 'password-updated');
+    }
     /**
      * Delete the user's account.
      */

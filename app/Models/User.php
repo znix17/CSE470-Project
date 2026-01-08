@@ -58,5 +58,10 @@ class User extends Authenticatable
     {
         return $this->hasMany(Schedule::class);
     }
-
+    public function journals()
+    {
+        return $this->hasMany(Journal::class);
+    }
 }
+
+

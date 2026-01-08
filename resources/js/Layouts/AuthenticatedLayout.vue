@@ -4,15 +4,21 @@ import ApplicationLogo from '@/Components/ApplicationLogo.vue';
 import NavLink from '@/Components/NavLink.vue';
 import { Link, router } from '@inertiajs/vue3';
 
+import axios from 'axios'
+
 const showingNavigationDropdown = ref(false);
 
-const logout = () => {
-  router.post(route('logout'), {}, {
-    onFinish: () => {
-      showingNavigationDropdown.value = false;
-    }
-  });
+const logout = async () => {
+  try {
+    await axios.post(route('logout'))
+  } finally {
+    showingNavigationDropdown.value = false;
+
+    //spa exit: logout authentication failure solved
+    window.location.replace('/login');
+  }
 };
+
 </script>
 
 <template>

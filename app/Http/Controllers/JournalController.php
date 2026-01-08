@@ -4,14 +4,13 @@ namespace App\Http\Controllers;
 
 use App\Models\Journal;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Auth;
 use Inertia\Inertia;
 
 class JournalController extends Controller
 {
     public function index()
     {
-        $journals = Auth::user()->journals()->latest()->get();
+        $journals = auth()->user()->journals()->latest()->get();
 
         return Inertia::render('Journal/Index', [
             'journals' => $journals,
@@ -20,28 +19,32 @@ class JournalController extends Controller
 
     public function create()
     {
-        return Inertia::render('Journal/PlaceholderCreate');
+        return Inertia::render('Journal/Create');
     }
 
-    // public function store(Request $request)
-    // {
-    //     $journal = Journal::create([
-    //         'user_id' => Auth::id(),
-    //         'title' => $request->title ?? 'Untitled Journal',
-    //     ]);
+    public function store(Request $request)
+    {
+        $validated = $request->validate([
+            'title' => 'required|string|max:255',
+        ]);
 
-    //     // Return Inertia with the new journal data
-    //     return Inertia::render('Journal/Show', [
-    //         'journal' => $journal->load('entries'),
-    //     ]);
-    // }
+        $journal = auth()->user()->journals()->create($validated);
 
-    // public function show(Journal $journal)
-    // {
-    //     $this->authorize('view', $journal);
+        return redirect()->route('journals.show', $journal);
+    }
 
-    //     return Inertia::render('Journal/Show', [
-    //         'journal' => $journal,
-    //     ]);
-    // }
+    public function show(Journal $journal)
+    {
+        // Ensure user owns the journal
+        if ($journal->user_id !== auth()->id()) {
+            abort(403);
+        }
+
+        // Load entries with newest first
+        $journal->load('entries');
+
+        return Inertia::render('Journal/Show', [
+            'journal' => $journal,
+        ]);
+    }
 }

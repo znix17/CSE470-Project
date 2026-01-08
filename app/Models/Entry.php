@@ -9,10 +9,10 @@ class Entry extends Model
 {
     use HasFactory;
 
-    protected $fillable = ['journal_id', 'title', 'content'];
+    protected $fillable = ['journal_id', 'title', 'content', 'image_path'];
 
-    public function journal()
-    {
+    public function journal() {
         return $this->belongsTo(Journal::class);
     }
+    
 }
