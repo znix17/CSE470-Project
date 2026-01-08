@@ -8,6 +8,24 @@ use Inertia\Inertia;
 use Illuminate\Http\Request;               
 use Illuminate\Support\Facades\Auth;   
 
+use App\Http\Controllers\Auth\VerifyEmailController;
+use Illuminate\Foundation\Auth\EmailVerificationRequest;
+
+// Email verification notice page
+Route::get('/email/verify', function () {
+    return Inertia::render('Auth/VerifyEmail'); // Or Blade if not using Inertia
+})->middleware('auth')->name('verification.notice');
+
+// Handle the email verification link
+Route::get('/email/verify/{id}/{hash}', VerifyEmailController::class)
+    ->middleware(['auth', 'signed'])
+    ->name('verification.verify');
+
+// Resend verification link
+Route::post('/email/verification-notification', function (Request $request) {
+    $request->user()->sendEmailVerificationNotification();
+    return back()->with('message', 'Verification link sent!');
+})->middleware(['auth', 'throttle:6,1'])->name('verification.send');
 
 Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
@@ -71,7 +89,7 @@ Route::middleware(['auth', "verified"])->group(function () {
 
 
 use App\Http\Controllers\PlanController;
-Route::middleware([ 'auth' ])->group(function () {
+Route::middleware([ 'auth', 'verified' ])->group(function () {
     Route::get('/plan/create', [PlanController::class, 'create'])->name('plan.create');
     Route::post('/plan/day', [PlanController::class, 'store'])->name('plan.store');
     Route::post('/plan/weekly', [PlanController::class, 'storeWeekly'])->name('plan.weekly.store');
