@@ -53,7 +53,7 @@ Route::middleware([ 'auth', 'verified'])->group(function () {
 use App\Http\Controllers\JournalController;
 use App\Http\Controllers\JournalEntryController;
 
-Route::middleware(['auth'])->group(function () {
+Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('/journals', [JournalController::class, 'index'])->name('journals.index');
     Route::get('/journals/create', [JournalController::class, 'create'])->name('journals.create');
     Route::post('/journals', [JournalController::class, 'store'])->name('journals.store');

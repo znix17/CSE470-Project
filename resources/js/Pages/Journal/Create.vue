@@ -39,7 +39,9 @@
 
 <script setup>
 import { useForm, Link } from '@inertiajs/vue3';
+import { useTheme } from '@/Stores/theme';
 
+const { theme, toggle } = useTheme();
 const form = useForm({ title: '' });
 
 const submit = () => {
