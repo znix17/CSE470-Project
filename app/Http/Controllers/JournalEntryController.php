@@ -32,4 +32,21 @@ class JournalEntryController extends Controller
         
         return redirect()->route('journals.show', $journal);
     }
+    public function toggleFavorite($entryId)
+    {
+        $entry = \App\Models\Entry::findOrFail($entryId);
+
+   
+        if ($entry->journal->user_id !== auth()->id()) {
+            abort(403);
+        }
+
+        $entry->favorite = !$entry->favorite;
+        $entry->save();
+
+        return response()->json([
+            'favorite' => $entry->favorite,
+        ]);
+    }
+
 }

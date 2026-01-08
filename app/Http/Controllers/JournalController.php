@@ -8,15 +8,23 @@ use Inertia\Inertia;
 
 class JournalController extends Controller
 {
-    public function index()
+   public function index(Request $request)
     {
-        $journals = auth()->user()->journals()->latest()->get();
+        $journals = Journal::where('user_id', auth()->id())
+            ->when($request->search, fn($q) => $q->where('title', 'like', "%{$request->search}%"))
+            ->when($request->favorites, fn($q) => $q->where('favorite', true))
+            ->when($request->sort === 'oldest', fn($q) => $q->oldest())
+            ->when($request->sort === 'favorites', fn($q) => $q->orderByDesc('favorite')->latest())
+            ->when(!$request->sort || $request->sort === 'newest', fn($q) => $q->latest())
+            ->get();
 
         return Inertia::render('Journal/Index', [
             'journals' => $journals,
+            'filters' => $request->only(['search', 'favorites', 'sort']),
         ]);
     }
 
+    
     public function create()
     {
         return Inertia::render('Journal/Create');
@@ -47,4 +55,17 @@ class JournalController extends Controller
             'journal' => $journal,
         ]);
     }
+    public function toggleFavorite(Journal $journal)
+    {
+        // ensure user owns this journal
+        if ($journal->user_id !== auth()->id()) {
+            abort(403);
+        }
+
+        $journal->favorite = !$journal->favorite;
+        $journal->save();
+
+        return response()->json(['favorite' => $journal->favorite]);
+    }
+
 }

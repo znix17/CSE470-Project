@@ -11,6 +11,7 @@ class DayPlan extends Model
     protected $casts = [
         'tasks' => 'array',
         'date' => 'date',
+        
     ];
 
     public function user()

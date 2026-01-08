@@ -60,7 +60,13 @@ Route::middleware(['auth'])->group(function () {
     Route::get('/journals/{journal}', [JournalController::class, 'show'])->name('journals.show');
 
     Route::post('/journals/{journal}/entries', [JournalEntryController::class, 'store'])->name('journals.entries.store');
+    Route::post('/entries/{entry}/favorite', [\App\Http\Controllers\JournalEntryController::class, 'toggleFavorite'])
+    ->name('entries.toggleFavorite');
+    Route::post('/journals/{journal}/favorite', [JournalController::class, 'toggleFavorite'])
+    ->name('journals.toggleFavorite');
+
 });
+
 
 
 
