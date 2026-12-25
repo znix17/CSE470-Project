@@ -132,10 +132,6 @@ class MoodController extends Controller
                 if ($h['mood'] === $streakMood) $streak++; else break;
             }
         }
-        $series = $history->map(fn($h) => $h['mood'] ? ($this->moodScoreMap[$h['mood']] ?? 3) : null)->toArray();
-
-        $sparkline = $this->buildSparklineArray($series);
-
         $emojiMap = [
             'sad' => '😢',
             'angry' => '😠',
@@ -149,6 +145,7 @@ class MoodController extends Controller
         $historyOut = $history->map(fn($h) => [
             'date' => $h['date'],
             'mood' => $h['mood'],
+            'score' => $this->moodScoreMap[$h['mood']] ?? null,
             'emoji' => $h['mood'] ? ($emojiMap[$h['mood']] ?? '🙂') : null,
             'note' => $h['note'],
         ])->values();
@@ -163,7 +160,7 @@ class MoodController extends Controller
 
         return Inertia::render('Mood/Report', [
             'history' => $historyOut,
-            'sparkline' => $sparkline,
+            'sparkline' => $historyOut->pluck('score'),
             'summary' => $summary,
         ]);
     }
@@ -181,22 +178,5 @@ class MoodController extends Controller
             ->get();
 
         return response()->json($rows);
-    }
-
-   
-    protected function buildSparklineArray(array $series)
-    {
-        //
-        $out = [];
-        $last = 3;
-        foreach ($series as $v) {
-            if ($v === null) {
-                $out[] = $last;
-            } else {
-                $out[] = $v;
-                $last = $v;
-            }
-        }
-        return $out;
     }
 }

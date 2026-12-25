@@ -2,19 +2,30 @@
 
 namespace App\Http\Controllers;
 
-use Illuminate\Support\Facades\Auth;
+use App\Models\Mood;
+use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Inertia\Inertia;
 
 class DashboardController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
-        // Get the currently logged-in user
-        $user = Auth::user();
+        $request->validate(['date' => ['sometimes', 'date_format:Y-m-d']]);
+        $date = Carbon::parse($request->query('date', today()->toDateString()));
+        $user = $request->user();
 
-        // Pass it to the Inertia Dashboard page
+        $plan = $user->dayPlans()->where('date', $date->toDateString())->first();
+
         return Inertia::render('Dashboard', [
-            'user' => $user,
+            'date' => $date->toDateString(),
+            'todayMood' => Mood::where('user_id', $user->id)->whereDate('date', today())->value('mood'),
+            'tasks' => $plan?->tasks ?? [],
+            'meetings' => $plan?->meetings ?? [],
+            'schedules' => $user->schedules()->withWhereHas('slots',
+                fn ($slots) => $slots->where('day', $date->englishDayOfWeek)
+            )->get(['id', 'title']),
+            'completedCount' => $user->pomodoros()->count(),
         ]);
     }
 }

@@ -57,6 +57,12 @@ Route::get('/weather', [WeatherController::class, 'getWeather'])
 
 
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\TodayTaskController;
+
+Route::middleware(['auth', 'verified'])->group(function () {
+    Route::post('/today/tasks', [TodayTaskController::class, 'store'])->name('today.tasks.store');
+    Route::patch('/today/tasks/{index}', [TodayTaskController::class, 'update'])->whereNumber('index')->name('today.tasks.update');
+});
 Route::get('/dashboard', [DashboardController::class, 'index'])
     ->middleware([ 'auth', 'verified' ])
     ->name('dashboard');
@@ -77,6 +83,7 @@ Route::middleware(['auth', "verified"])->group(function () {
     Route::post('/journals', [JournalController::class, 'store'])->name('journals.store');
     Route::get('/journals/{journal}', [JournalController::class, 'show'])->name('journals.show');
 
+    Route::get('/entries/{entry}/image', \App\Http\Controllers\JournalImageController::class)->name('entries.image');
     Route::post('/journals/{journal}/entries', [JournalEntryController::class, 'store'])->name('journals.entries.store');
     Route::post('/entries/{entry}/favorite', [\App\Http\Controllers\JournalEntryController::class, 'toggleFavorite'])
     ->name('entries.toggleFavorite');
@@ -91,6 +98,8 @@ Route::middleware(['auth', "verified"])->group(function () {
 use App\Http\Controllers\PlanController;
 Route::middleware([ 'auth', 'verified' ])->group(function () {
     Route::get('/plan/create', [PlanController::class, 'create'])->name('plan.create');
+    Route::patch('/plan/meetings/{meeting}', [\App\Http\Controllers\PlannerMeetingController::class, 'update'])
+        ->whereUuid('meeting')->name('plan.meetings.update');
     Route::post('/plan/day', [PlanController::class, 'store'])->name('plan.store');
     Route::post('/plan/weekly', [PlanController::class, 'storeWeekly'])->name('plan.weekly.store');
 });
@@ -105,15 +114,21 @@ Route::middleware(['auth', 'verified'])->group(function () {
 });
 
 use App\Http\Controllers\ScheduleController;
+use App\Http\Controllers\ScheduleSlotController;
 
 Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('/schedule', [ScheduleController::class, 'index']) ->name('schedule.index');
     Route::get('/schedule/create', [ScheduleController::class, 'create']);
     Route::post('/schedule', [ScheduleController::class, 'store']);
-    Route::get('/schedule/{schedule}', [ScheduleController::class, 'show'])->name('schedule.show');
-    Route::get('/schedule/{schedule}/edit', [ScheduleController::class, 'edit'])->name('schedule.edit');
-    Route::put('/schedule/{schedule}', [ScheduleController::class, 'update'])->name('schedule.update');
-    Route::delete('/schedule/{schedule}', [ScheduleController::class, 'destroy'])->name('schedule.destroy');
+    Route::get('/schedule/{schedule}', [ScheduleController::class, 'show'])->can('manage', 'schedule')->name('schedule.show');
+    Route::get('/schedule/{schedule}/edit', [ScheduleController::class, 'edit'])->can('manage', 'schedule')->name('schedule.edit');
+    Route::put('/schedule/{schedule}', [ScheduleController::class, 'update'])->can('manage', 'schedule')->name('schedule.update');
+    Route::delete('/schedule/{schedule}', [ScheduleController::class, 'destroy'])->can('manage', 'schedule')->name('schedule.destroy');
+    Route::scopeBindings()->middleware('can:manage,schedule')->group(function () {
+        Route::post('/schedule/{schedule}/slots', [ScheduleSlotController::class, 'store'])->name('schedule.slots.store');
+        Route::patch('/schedule/{schedule}/slots/{slot}', [ScheduleSlotController::class, 'update'])->name('schedule.slots.update');
+        Route::delete('/schedule/{schedule}/slots/{slot}', [ScheduleSlotController::class, 'destroy'])->name('schedule.slots.destroy');
+    });
 
 });
 

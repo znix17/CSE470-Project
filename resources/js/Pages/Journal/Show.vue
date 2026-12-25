@@ -1,160 +1,131 @@
+<script setup>
+import ActionIcon from '@/Components/ActionIcon.vue';
+import { ref, watch, onBeforeUnmount } from 'vue';
+import { Head, Link, useForm } from '@inertiajs/vue3';
+import axios from 'axios';
+import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
+
+defineOptions({ layout: AuthenticatedLayout });
+const props = defineProps({ journal: Object, entry: Object, pageNumber: Number, pageCount: Number });
+const writing = ref(!props.entry);
+const form = useForm({ content: '', image: null });
+const photoInput = ref(null);
+const preview = ref('');
+const dateLabel = date => new Date(date).toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' });
+
+function selectPhoto(file) {
+  if (preview.value) URL.revokeObjectURL(preview.value);
+  preview.value = '';
+  form.image = null;
+  form.clearErrors('image');
+  if (!file || file.size > 4 * 1024 * 1024) {
+    photoInput.value.value = '';
+    if (file) form.setError('image', 'Choose a photo of 4 MB or less.');
+    return;
+  }
+  form.image = file;
+  preview.value = URL.createObjectURL(file);
+}
+
+onBeforeUnmount(() => {
+  if (preview.value) URL.revokeObjectURL(preview.value);
+});
+const favorite = ref(false);
+const savingFavorite = ref(false);
+const message = ref('');
+
+watch(() => props.entry, entry => {
+  favorite.value = !!entry?.favorite;
+  message.value = '';
+}, { immediate: true });
+
+function pageUrl(number) {
+  return route('journals.show', { journal: props.journal.id, page: number });
+}
+
+function savePage() {
+  form.post(route('journals.entries.store', props.journal.id), {
+    forceFormData: true,
+    onSuccess: () => {
+      form.reset();
+      selectPhoto(null);
+      writing.value = false;
+    },
+  });
+}
+
+async function toggleFavorite() {
+  const id = props.entry.id;
+  savingFavorite.value = true;
+  try {
+    const { data } = await axios.post(route('entries.toggleFavorite', id));
+    if (props.entry?.id === id) favorite.value = !!data.favorite;
+  } catch {
+    message.value = 'Could not save your favorite. Please try again.';
+  } finally {
+    savingFavorite.value = false;
+  }
+}
+</script>
+
 <template>
-  <div class="min-h-screen bg-gradient-to-br from-rose-50 via-purple-50 to-indigo-50 py-10 px-4">
-    
-    <!-- Header -->
-    <div class="max-w-4xl mx-auto flex items-center justify-between mb-8">
-      <h1 class="text-3xl font-serif font-semibold text-gray-800 truncate">
-        {{ journal.title }}
-      </h1>
+  <Head :title="journal.title" />
+  <div class="page-shell max-w-4xl">
+    <header class="page-heading diary-heading">
+      <h1 class="page-title">{{ journal.title }}</h1>
+      <button v-if="!writing" class="schedule-action" @click="writing = true"><ActionIcon name="pen" class="mr-1" />Write a page</button>
+    </header>
 
-      <!-- Dashboard Button -->
-      <Link
-        href="/dashboard"
-        class="text-sm px-4 py-2 rounded-full bg-white/70 backdrop-blur border border-gray-200
-               text-gray-700 hover:bg-white hover:shadow transition"
-      >
-        ← Dashboard
-      </Link>
-    </div>
-
-    <!-- Add Entry Form -->
-    <form
-      @submit.prevent="addEntry"
-      class="max-w-4xl mx-auto bg-white/80 backdrop-blur-md rounded-2xl p-6 shadow-sm border border-gray-200 mb-10 space-y-4"
-    >
-      <input
-        v-model="newEntry.title"
-        placeholder="Entry title"
-        class="w-full border-0 border-b border-gray-300 focus:ring-0 focus:border-indigo-400
-               bg-transparent text-lg font-medium placeholder-gray-400"
-      />
-      <textarea
-        v-model="newEntry.content"
-        rows="4"
-        placeholder="Write your thoughts..."
-        class="w-full border border-gray-200 rounded-xl p-3 focus:ring-indigo-300
-               bg-white/70 placeholder-gray-400"
-      />
-      <div class="flex items-center justify-between">
-        <input type="file" @change="onFileChange" class="text-sm text-gray-500" />
-        <button
-          class="px-5 py-2 rounded-full bg-indigo-400 text-white text-sm
-                 hover:bg-indigo-500 transition shadow-sm"
-          :disabled="processing"
-        >
-          Add Entry
-        </button>
-      </div>
-    </form>
-
-    <!-- Entries List -->
-    <div class="max-w-4xl mx-auto space-y-6">
-      <article
-        v-for="entry in journal.entries"
-        :key="entry.id"
-        class="bg-white/90 rounded-3xl shadow-md border border-gray-200 overflow-hidden transition hover:shadow-lg"
-      >
-        <!-- Image -->
-        <img
-          v-if="entry.image_path"
-          :src="`/storage/${entry.image_path}`"
-          class="w-full h-64 sm:h-72 object-cover"
-        />
-
-        <!-- Text with Favorite -->
-        <div class="p-6 relative">
-          <!-- Favorite Button -->
-          <button @click="toggleFavorite(entry)" class="absolute top-2 right-2 text-yellow-400 hover:text-yellow-500">
-            <svg v-if="entry.favorite" xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="currentColor" viewBox="0 0 24 24" stroke="currentColor">
-              <path d="M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"/>
-            </svg>
-            <svg v-else xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11.049 2.927c.3-.921 1.603-.921 1.902 0l2.194 6.75a1 1 0 00.95.69h7.09c.969 0 1.371 1.24.588 1.81l-5.74 4.177a1 1 0 00-.364 1.118l2.194 6.75c.3.921-.755 1.688-1.538 1.118l-5.74-4.177a1 1 0 00-1.176 0l-5.74 4.177c-.783.57-1.838-.197-1.538-1.118l2.194-6.75a1 1 0 00-.364-1.118L2.227 12.177c-.783-.57-.38-1.81.588-1.81h7.09a1 1 0 00.95-.69l2.194-6.75z"/>
-            </svg>
-          </button>
-
-          <h2 class="text-2xl font-serif font-semibold text-gray-800 mb-2">
-            {{ entry.title || 'Untitled Entry' }}
-          </h2>
-          <p class="text-gray-700 leading-relaxed whitespace-pre-line">
-            {{ entry.content }}
-          </p>
-          <p class="text-gray-400 text-xs mt-3">
-            Created: {{ new Date(entry.created_at).toLocaleDateString() }}
-          </p>
+    <section class="book-paper">
+      <form v-show="writing" class="space-y-4" @submit.prevent="savePage">
+        <p class="font-serif text-lg text-violet-900">{{ dateLabel(Date.now()) }}</p>
+        <textarea v-model="form.content" aria-label="Diary entry" rows="6" class="diary-lines" placeholder="Dear diary…" />
+        <img v-if="preview" :src="preview" class="diary-photo" alt="Selected photo" />
+        <div class="flex flex-wrap items-center gap-3">
+          <label class="relative inline-flex min-h-11 cursor-pointer items-center rounded-full border border-violet-200 bg-violet-50 px-4 text-sm text-violet-950 focus-within:ring-2 focus-within:ring-violet-500">
+            {{ preview ? 'Change photo' : '+ Add photo' }}
+            <input ref="photoInput" type="file" accept="image/*" class="absolute inset-0 w-full cursor-pointer opacity-0"
+              :disabled="form.processing" @change="selectPhoto($event.target.files[0])" />
+          </label>
+          <button v-if="preview" type="button" class="schedule-link" :disabled="form.processing" @click="selectPhoto(null)">Remove photo</button>
         </div>
+        <p v-for="(error, key) in form.errors" :key="key" role="alert" class="text-sm text-rose-800">{{ error }}</p>
+        <div class="flex flex-wrap items-center gap-4">
+          <button class="schedule-action" :disabled="form.processing || !(form.content.trim() || form.image)"><ActionIcon name="pen" class="mr-1" />Save page</button>
+          <button v-if="entry" type="button" class="schedule-link" :disabled="form.processing" @click="writing = false">Back to reading</button>
+        </div>
+      </form>
+      <article v-if="!writing && entry" :key="entry.id">
+        <header class="flex items-start justify-between gap-3 border-b border-violet-100 pb-4">
+          <div class="min-w-0">
+            <p class="mb-2 text-sm text-slate-600">{{ dateLabel(entry.created_at) }}</p>
+            <h2 v-if="entry.title && entry.title !== 'Untitled Entry'" class="break-words font-serif text-3xl">{{ entry.title }}</h2>
+          </div>
+          <button type="button" aria-label="Favorite page" :aria-pressed="favorite" :disabled="savingFavorite"
+            class="h-11 w-11 shrink-0 rounded-full bg-amber-50 text-2xl text-amber-800" @click="toggleFavorite">{{ favorite ? '★' : '☆' }}</button>
+        </header>
+        <p v-if="message" role="alert">{{ message }}</p>
+        <p v-if="entry.content" class="my-5 font-serif text-lg whitespace-pre-wrap break-words leading-8">{{ entry.content }}</p>
+        <img v-if="entry.image_path" :src="route('entries.image', entry.id)" alt="Photo attached to this entry" class="diary-photo mt-5" />
+        <nav aria-label="Book pages" class="mt-8 grid grid-cols-[3rem_1fr_3rem] items-center border-t border-violet-100 pt-4 text-center">
+          <Link v-if="pageNumber > 1" :href="pageUrl(pageNumber - 1)" class="turn-page" aria-label="Previous entry" title="Previous entry">←</Link>
+          <span class="col-start-2 text-sm text-slate-600">Page {{ pageNumber }} of {{ pageCount }}</span>
+          <Link v-if="pageNumber < pageCount" :href="pageUrl(pageNumber + 1)" class="turn-page justify-self-end" aria-label="Next entry" title="Next entry">→</Link>
+        </nav>
       </article>
-
-      <!-- Empty State -->
-      <p v-if="!journal.entries.length" class="text-center text-gray-500 italic mt-10">
-        No entries yet. Start writing 🌱
-      </p>
-    </div>
+    </section>
   </div>
 </template>
 
-<script setup>
-import { reactive, ref } from 'vue';
-import { router, Link, usePage } from '@inertiajs/vue3';
-
-const journal = usePage().props.journal;
-const processing = ref(false);
-
-const newEntry = reactive({
-  title: '',
-  content: '',
-  image: null,
-});
-
-const onFileChange = (e) => {
-  newEntry.image = e.target.files[0];
-};
-
-const addEntry = () => {
-  if (processing.value) return;
-  processing.value = true;
-
-  const formData = new FormData();
-  formData.append('title', newEntry.title);
-  formData.append('content', newEntry.content);
-  if (newEntry.image) formData.append('image', newEntry.image);
-
-  router.post(route('journals.entries.store', journal.id), formData, {
-    forceFormData: true,
-    preserveScroll: true,
-    onSuccess: (page) => {
-      // Refresh journal entries without a full page reload
-      journal.entries = page.props.journal.entries;
-    },
-    onFinish: () => {
-      newEntry.title = '';
-      newEntry.content = '';
-      newEntry.image = null;
-      processing.value = false;
-    },
-  });
-};
-
-// -----------------------------
-// Favorite Feature
-// -----------------------------
-const toggleFavorite = async (entry) => {
-  try {
-    const res = await fetch(`/entries/${entry.id}/favorite`, {
-      method: 'POST',
-      headers: {
-        'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content,
-        'Accept': 'application/json',
-      },
-    });
-
-    if (!res.ok) throw new Error('Failed to toggle favorite');
-
-    const data = await res.json();
-    entry.favorite = data.favorite;
-  } catch (err) {
-    console.error(err);
-    alert('Failed to toggle favorite');
-  }
-};
-</script>
+<style scoped>
+@media (max-width: 419px) {
+  .diary-heading { @apply items-start gap-y-3; }
+}
+.book-paper { @apply min-w-0 rounded-r-3xl rounded-l-lg border border-l-4 min-[420px]:border-l-8 border-violet-200 bg-amber-50/90 p-4 text-slate-900 shadow-md sm:p-9; }
+.diary-lines {
+  @apply block w-full resize-y rounded-md border-0 bg-transparent px-2 py-0 font-serif text-lg leading-8 placeholder:text-slate-500 focus:ring-violet-300;
+  background-image: repeating-linear-gradient(transparent 0 31px, #ddd6ee 31px 32px);
+}
+.diary-photo { @apply block max-h-96 mx-auto max-w-full rounded-sm border-4 border-white bg-white object-contain shadow-sm; }
+.turn-page { @apply grid h-11 w-11 place-items-center rounded-full bg-violet-100 text-xl text-violet-950 hover:bg-violet-200; }
+</style>

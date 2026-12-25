@@ -70,7 +70,7 @@ const form = useForm({
                 <InputError class="mt-2" :message="form.errors.email" />
             </div>
             <div>
-                <InputLabel for="city" value="City (for weather)" />
+                <InputLabel for="city" value="Fallback city for weather" />
 
                 <TextInput
                     id="city"

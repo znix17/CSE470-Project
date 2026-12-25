@@ -3,31 +3,27 @@
 namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
-use App\Models\Pomodoro;
 use Inertia\Inertia;
 
 class PomodoroController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
-        $pomodoros = auth()->user()->pomodoros()->latest()->get();
-
-        return Inertia::render('Pomodoro/Index', [
-            'completedPomodoros' => $pomodoros,
-        ]);
+        return Inertia::render('Pomodoro/Index', ['completedCount' => $request->user()->pomodoros()->count()]);
     }
 
     public function store(Request $request)
     {
-        $request->validate([
-            'duration' => 'required|integer|min:1',
+        $data = $request->validate([
+            'duration' => ['required', 'integer', 'min:1'],
+            'session_key' => ['sometimes', 'uuid'],
         ]);
 
-        $pomodoro = Pomodoro::create([
-            'user_id' => auth()->id(),
-            'duration' => $request->duration,
-        ]);
+        $sessions = $request->user()->pomodoros();
+        $session = isset($data['session_key'])
+            ? $sessions->firstOrCreate(['session_key' => $data['session_key']], $data)
+            : $sessions->create($data);
 
-        return response()->json($pomodoro);
+        return response()->json($session);
     }
 }

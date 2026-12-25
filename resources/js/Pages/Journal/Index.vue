@@ -1,5 +1,9 @@
 <script setup>
+import ActionIcon from '@/Components/ActionIcon.vue';
+import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
+defineOptions({ layout: AuthenticatedLayout });
 import { usePage, Link, router } from '@inertiajs/vue3'
+import axios from 'axios';
 import { ref, watch } from 'vue'
 
 const page = usePage()
@@ -38,19 +42,10 @@ watch([search, showFavorites, sort], () => {
 // ⭐ Toggle favorite
 const toggleFavorite = async (journal) => {
   try {
-    const res = await fetch(`/journals/${journal.id}/favorite`, {
-      method: 'POST',
-      headers: {
-        'X-CSRF-TOKEN': document
-          .querySelector('meta[name="csrf-token"]')
-          .getAttribute('content'),
-        'Accept': 'application/json',
-      },
-    })
-
-    if (!res.ok) throw new Error('Failed to toggle favorite')
-
-    const data = await res.json()
+    const { data } = await axios.post(route('journals.toggleFavorite', journal.id))
+    if (showFavorites.value && !data.favorite) {
+      journals.value = journals.value.filter(book => book.id !== journal.id)
+    }
     journal.favorite = data.favorite
   } catch (err) {
     console.error(err)
@@ -60,10 +55,10 @@ const toggleFavorite = async (journal) => {
 </script>
 
 <template>
-  <div class="min-h-screen bg-gradient-to-br from-rose-50 via-purple-50 to-indigo-50 py-10 px-4">
-    <div class="max-w-4xl mx-auto">
-      <h1 class="text-3xl font-serif font-semibold text-gray-800 mb-6">
-        Your Journals
+  <div class="page-shell">
+    <div class="min-w-0">
+      <h1 class="text-3xl font-serif font-semibold mb-6">
+        Journal bookshelf
       </h1>
 
       <!-- 🔍 Search -->
@@ -111,73 +106,32 @@ const toggleFavorite = async (journal) => {
           class="ml-auto px-3 py-1 rounded-full bg-white/70 border border-gray-200
                  text-gray-700 hover:bg-white hover:shadow text-xs transition"
         >
-          + Create New Journal
+          <ActionIcon name="pen" class="mr-1" />Create New Journal
         </Link>
       </div>
 
       <!-- Journals Grid -->
-      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+      <div class="grid gap-5 min-[480px]:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
         <div
           v-for="journal in journals"
           :key="journal.id"
-          class="bg-white/70 backdrop-blur-md rounded-2xl p-4 shadow-sm
-                 border border-gray-100 hover:shadow-md transition relative"
+          class="relative min-w-0 rounded-r-2xl rounded-l-md border border-l-[10px] border-violet-200 border-l-violet-300 shadow-sm"
+          :class="['bg-violet-50','bg-rose-50','bg-indigo-50'][journal.id % 3]"
         >
-          <!-- ⭐ Favorite -->
-          <button
-            @click.prevent="toggleFavorite(journal)"
-            class="absolute top-2 right-2 text-yellow-400 hover:text-yellow-500"
-          >
-            <svg
-              v-if="journal.favorite"
-              xmlns="http://www.w3.org/2000/svg"
-              class="h-6 w-6"
-              fill="currentColor"
-              viewBox="0 0 24 24"
-            >
-              <path
-                d="M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"
-              />
-            </svg>
-
-            <svg
-              v-else
-              xmlns="http://www.w3.org/2000/svg"
-              class="h-6 w-6"
-              fill="none"
-              viewBox="0 0 24 24"
-              stroke="currentColor"
-            >
-              <path
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                stroke-width="2"
-                d="M11.049 2.927c.3-.921 1.603-.921 1.902 0l2.194 6.75a1 1 0 00.95.69h7.09c.969 0 1.371 1.24.588 1.81l-5.74 4.177a1 1 0 00-.364 1.118l2.194 6.75c.3.921-.755 1.688-1.538 1.118l-5.74-4.177a1 1 0 00-1.176 0l-5.74 4.177c-.783.57-1.838-.197-1.538-1.118l2.194-6.75a1 1 0 00-.364-1.118L2.227 12.177c-.783-.57-.38-1.81.588-1.81h7.09a1 1 0 00.95-.69l2.194-6.75z"
-              />
-            </svg>
-          </button>
-
-          <div>
-            <h2 class="text-lg font-semibold text-gray-800 truncate mb-1">
-              {{ journal.title || 'Untitled Journal' }}
-            </h2>
-            <p class="text-gray-400 text-xs mb-2">
-              Created: {{ new Date(journal.created_at).toLocaleDateString() }}
-            </p>
-          </div>
-
-          <Link
-            :href="route('journals.show', journal.id)"
-            class="mt-auto text-indigo-600 text-sm hover:underline"
-          >
-            View Journal
+          <Link :href="route('journals.show', journal.id)" class="flex min-h-40 flex-col justify-between gap-6 rounded-r-2xl p-5 text-violet-950 hover:shadow-md">
+            <h2 class="break-words pr-8 font-serif text-2xl">{{ journal.title }}</h2>
+            <span class="text-sm">{{ journal.entries_count }} {{ journal.entries_count === 1 ? 'page' : 'pages' }}</span>
           </Link>
+          <button type="button" :aria-label="'Favorite ' + journal.title" :aria-pressed="!!journal.favorite"
+            class="absolute right-1 top-1 h-11 w-11 rounded-full text-2xl text-violet-800" @click="toggleFavorite(journal)">
+            {{ journal.favorite ? '★' : '☆' }}
+          </button>
         </div>
       </div>
 
       <!-- Empty State -->
       <p v-if="!journals.length" class="text-center text-gray-500 italic mt-10">
-        You don’t have any journals yet. Start by creating one 🌱
+        {{ search || showFavorites ? 'No journals match your filters.' : 'Create a journal to start your bookshelf.' }}
       </p>
     </div>
   </div>

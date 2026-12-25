@@ -1,4 +1,5 @@
 <script setup>
+import ActionIcon from '@/Components/ActionIcon.vue';
 import { Head, Link } from '@inertiajs/vue3'
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue'
 
@@ -11,37 +12,37 @@ defineProps({
   <Head title="My Schedules" />
 
   <AuthenticatedLayout>
-    <div class="py-10">
-      <div class="max-w-6xl mx-auto sm:px-6 lg:px-8">
+    <div class="page-shell">
+      <div>
 
-        <div class="flex items-center justify-between mb-6">
-          <h1 class="text-2xl font-bold text-gray-900">My Schedules</h1>
+        <div class="page-heading">
+          <h1 class="page-title">My Schedules</h1>
 
           <Link
             href="/schedule/create"
-            class="px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition"
+            class="schedule-action"
           >
-            + Create Schedule
+            <ActionIcon name="calendar" class="mr-1" />Create Schedule
           </Link>
         </div>
 
-        <div v-if="schedules.length === 0" class="text-gray-500 text-center py-12">
+        <div v-if="schedules.length === 0" class="surface-card text-center">
           You haven’t created any schedules yet.
         </div>
 
-        <div v-else class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+        <div v-else class="card-grid">
           <Link
             v-for="schedule in schedules"
             :key="schedule.id"
             :href="`/schedule/${schedule.id}`"
-            class="block bg-white rounded-xl shadow-sm border border-gray-100 p-6 hover:shadow-md transition"
+            class="surface-card flex flex-col gap-3 hover:border-violet-300 focus-visible:ring-2 focus-visible:ring-violet-500"
           >
-            <h2 class="text-lg font-semibold text-gray-800">
+            <h2 class="break-words text-lg font-semibold text-gray-800">
               {{ schedule.title }}
             </h2>
 
             <p class="text-sm text-gray-500 mt-2">
-              Created {{ new Date(schedule.created_at).toLocaleDateString() }}
+              {{ schedule.slots_count }} weekly {{ schedule.slots_count === 1 ? 'block' : 'blocks' }} · Created {{ new Date(schedule.created_at).toLocaleDateString() }}
             </p>
           </Link>
         </div>

@@ -6,7 +6,7 @@ use Illuminate\Database\Eloquent\Model;
 
 class Pomodoro extends Model
 {
-    protected $fillable = ['user_id', 'duration'];
+    protected $fillable = ['user_id', 'duration', 'session_key'];
 
     public function user()
     {

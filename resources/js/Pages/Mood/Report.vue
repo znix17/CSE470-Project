@@ -1,232 +1,102 @@
 <script setup>
+import ActionIcon from '@/Components/ActionIcon.vue';
+import { computed, ref } from 'vue';
 import { Head, Link } from '@inertiajs/vue3';
-import { computed, ref, onMounted } from 'vue';
+import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
+import { moods } from '@/moods';
 
-import { Chart } from 'chart.js/auto';
-
-const sparkRef= ref(null);
-onMounted(() => {
-  if (!props.history?.length) return;
-
-  const ctx = sparkRef.value.getContext('2d');
-
-  const moodValueMap = {
-    sad: 1,
-    angry: 2,
-    anxious: 3,
-    indifferent: 3,
-    normal: 5,            
-    relaxed: 5,
-    happy: 6,
-  };
-
-  const labels = props.history.map(h => h.date);
-  const values = props.history.map(h => moodValueMap[h.mood] ?? 3);
-
-  new Chart(ctx, {
-    type: 'line',
-    data: {
-      labels,
-      datasets: [
-        {
-          data: values,
-          borderWidth: 2,
-          tension: 0.4,
-          borderColor: 'rgba(99,102,241,0.9)',
-          backgroundColor: 'rgba(99,102,241,0.15)',
-          pointRadius: 2,
-          pointHoverRadius: 4
-        }
-      ]
-    },
-    options: {
-      plugins: { legend: { display: false } },
-      scales: { x: { display: false }, y: { display: false } },
-      maintainAspectRatio: false
-    }
+defineOptions({ layout: AuthenticatedLayout });
+const props = defineProps({ history: Array, summary: Object });
+const byMood = Object.fromEntries(moods.map(mood => [mood.key, mood]));
+const byDate = computed(() => Object.fromEntries(props.history.map(entry => [entry.date, entry])));
+const logged = computed(() => props.history.filter(entry => entry.mood));
+const months = computed(() => [...new Set(props.history.map(entry => entry.date.slice(0, 7)))]);
+const selectedDate = ref(logged.value.at(-1)?.date ?? props.history.at(-1)?.date);
+const selectedMonth = ref(selectedDate.value?.slice(0, 7));
+const detail = computed(() => byDate.value[selectedDate.value]);
+const asDate = key => new Date(key + 'T12:00:00');
+const shortDate = key => asDate(key).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+const monthName = key => asDate(key + '-01').toLocaleDateString(undefined, { month: 'long', year: 'numeric' });
+const offset = computed(() => asDate(selectedMonth.value + '-01').getDay());
+const days = computed(() => {
+  const date = asDate(selectedMonth.value + '-01');
+  const count = new Date(date.getFullYear(), date.getMonth() + 1, 0).getDate();
+  return Array.from({ length: count }, (_, i) => {
+    const key = selectedMonth.value + '-' + String(i + 1).padStart(2, '0');
+    return { day: i + 1, key, inReport: !!byDate.value[key], mood: byMood[byDate.value[key]?.mood] };
   });
 });
-const props = defineProps({
-  history: Array,
-  summary: Object,
+function chooseMonth(month) {
+  selectedMonth.value = month;
+  const entries = props.history.filter(entry => entry.date.startsWith(month));
+  selectedDate.value = (entries.filter(entry => entry.mood).at(-1) ?? entries.at(-1))?.date;
+}
+
+const metrics = computed(() => {
+  const moodText = key => byMood[key] ? byMood[key].icon + ' ' + byMood[key].label : '—';
+  return [
+    ['Most common mood', moodText(props.summary.most_common)],
+    ['Latest mood', moodText(props.summary.last_mood)],
+    ['Same-mood streak', props.summary.streak + (props.summary.streak === 1 ? ' day' : ' days')],
+    ['Average mood score', props.summary.avg_score == null ? '—' : props.summary.avg_score + ' / 5'],
+  ];
 });
-
-const moodLabels = {
-  sad: 'Sad',
-  angry: 'Angry',
-  anxious: 'Anxious',
-  normal: 'Normal',
-  indifferent: 'Indifferent',
-  happy: 'Happy',
-  relaxed: 'Relaxed',
-};
-
-const emojiMap = {
-  sad: '😢',
-  angry: '😠',
-  anxious: '😟',
-  normal: '😐',
-  indifferent: '🤷',
-  happy: '😊',
-  relaxed: '😌',
-};
-
-const moodColors = {
-  sad: "bg-blue-200",
-  angry: "bg-red-400",
-  anxious: "bg-purple-400",
-  normal: "bg-gray-200",
-  indifferent: "bg-gray-300",
-  happy: "bg-green-200",
-  relaxed: "bg-yellow-200",
-};
-
-const today = new Date();
-const currentMonth = today.getMonth();
-const currentYear = today.getFullYear();
-
-const monthNames = [
-  'January', 'February', 'March', 'April', 'May', 'June',
-  'July', 'August', 'September', 'October', 'November', 'December'
-];
-
-const daysInMonth = computed(() => new Date(currentYear, currentMonth + 1, 0).getDate());
-const offset = computed(() => new Date(currentYear, currentMonth, 1).getDay());
-
-function toYMD(d) {
-  const dt = new Date(d);
-  const y = dt.getFullYear();
-  const m = String(dt.getMonth() + 1).padStart(2, '0');
-  const day = String(dt.getDate()).padStart(2, '0');
-  return `${y}-${m}-${day}`;
-}
-
-const moodByDate = computed(() => {
-  const map = {};
-  (props.history || []).forEach(h => {
-    if (!h?.date) return;
-    try {
-      const key = toYMD(h.date);
-      map[key] = {
-        mood: h.mood,
-        emoji: h.emoji ?? (h.mood ? (emojiMap[h.mood] ?? '🙂') : null),
-        note: h.note ?? null,
-      };
-    } catch (e) {}
-  });
-  return map;
-});
-
-function formatDateKey(day) {
-  return `${currentYear}-${String(currentMonth + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
-}
-
-function isToday(day) {
-  return today.getFullYear() === currentYear &&
-         today.getMonth() === currentMonth &&
-         today.getDate() === day;
-}
-
-const weekdayLabels = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
 </script>
 
 <template>
-  <Head title="Mood Report" />
-
-  <div class="min-h-screen px-6 py-8">
-    <div class="mx-auto max-w-5xl">
-
-      <div class="flex items-center justify-between mb-6">
-        <h1 class="text-2xl font-semibold text-gray-800">Mood Report</h1>
-        <Link href="/dashboard" class="text-sm text-indigo-600 hover:underline">Back to dashboard</Link>
+  <Head title="Mood insights" />
+  <div class="page-shell">
+    <header class="page-heading">
+      <div><h1 class="page-title">Mood insights</h1>
+        <p v-if="history.length" class="mt-1 text-sm opacity-75">{{ shortDate(history[0].date) }} – {{ shortDate(history.at(-1).date) }} · {{ logged.length }} of {{ history.length }} days logged</p>
       </div>
-
-  
-      <div class="grid grid-cols-1 sm:grid-cols-4 gap-4 mb-6">
-        <div class="p-4 rounded-2xl bg-white/70 backdrop-blur-md shadow-sm border border-gray-100">
-          <div class="text-xs text-gray-500">Most common</div>
-          <div class="mt-2 text-lg font-medium text-gray-800">{{ moodLabels[props.summary.most_common] ?? '—' }}</div>
-          <div class="text-2xl mt-1">{{ emojiMap[props.summary.most_common] ?? '—' }}</div>
-        </div>
-
-        <div class="p-4 rounded-2xl bg-white/70 backdrop-blur-md shadow-sm border border-gray-100">
-          <div class="text-xs text-gray-500">Current streak</div>
-          <div class="mt-2 text-lg font-medium text-gray-800">{{ props.summary.streak ?? 0 }} days</div>
-          <div class="text-sm text-gray-600 mt-1">{{ moodLabels[props.summary.streak_mood] ?? '—' }}</div>
-        </div>
-
-        <div class="p-4 rounded-2xl bg-white/70 backdrop-blur-md shadow-sm border border-gray-100">
-          <div class="text-xs text-gray-500">Average score</div>
-          <div class="mt-2 text-lg font-medium text-gray-800">{{ props.summary.avg_score ?? '—' }}</div>
-          <div class="text-xs text-gray-600 mt-1">(1 low — 5 high)</div>
-        </div>
-
-        <div class="p-4 rounded-2xl bg-white/70 backdrop-blur-md shadow-sm border border-gray-100">
-          <div class="text-xs text-gray-500">Latest</div>
-          <div class="mt-2 text-lg font-medium text-gray-800">{{ moodLabels[props.summary.last_mood] ?? '—' }}</div>
-          <div class="text-2xl mt-1">{{ emojiMap[props.summary.last_mood] ?? '—' }}</div>
-        </div>
+      <Link href="/dashboard" class="schedule-action"><ActionIcon name="list" class="mr-1" />Today’s check-in</Link>
+    </header>
+    <dl class="mb-4 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+      <div v-for="[label, value] in metrics" :key="label" class="surface-card flex flex-col justify-between gap-3">
+        <dt class="text-sm text-slate-600">{{ label }}</dt><dd class="font-serif text-xl sm:text-2xl">{{ value }}</dd>
       </div>
-
-      <div class="grid grid-cols-1 gap-4 mb-6">
-
-        <div class="lg:col-span-1 p-4 rounded-2xl bg-gradient-to-br from-indigo-50 to-white shadow-sm border border-white/40">
-          <div class="text-xs text-gray-500 mb-2">Mood Trend</div>
-          <div class="w-full h-40">
-            <canvas ref="sparkRef"></canvas>
-          </div>
+    </dl>
+    <div class="grid gap-4 lg:grid-cols-2">
+      <section v-if="selectedMonth" class="surface-card">
+        <header class="mb-4 flex flex-wrap items-center justify-between gap-2">
+          <h2 class="font-serif text-2xl">Mood calendar</h2>
+          <select :value="selectedMonth" aria-label="Calendar month" class="min-h-11 rounded-xl border-violet-200 text-sm" @change="chooseMonth($event.target.value)">
+            <option v-for="month in months" :key="month" :value="month">{{ monthName(month) }}</option>
+          </select>
+        </header>
+        <div class="grid grid-cols-7 gap-1 text-center">
+          <span v-for="day in ['Sun','Mon','Tue','Wed','Thu','Fri','Sat']" :key="day" class="py-1 text-xs text-slate-600">{{ day }}</span>
+          <span v-for="n in offset" :key="'blank' + n" />
+          <button v-for="cell in days" :key="cell.key" :disabled="!cell.inReport"
+            :aria-pressed="cell.key === selectedDate" :aria-label="shortDate(cell.key) + ', ' + (cell.mood?.label ?? 'No check-in')"
+            class="flex min-h-12 min-w-0 flex-col items-center rounded-lg border border-violet-100 py-1 text-xs disabled:opacity-40 sm:min-h-16"
+            :class="[cell.mood?.color ?? 'bg-violet-50/60', cell.key === selectedDate && 'ring-2 ring-inset ring-violet-500']"
+            @click="selectedDate = cell.key">{{ cell.day }}<span aria-hidden="true" class="text-base">{{ cell.mood?.icon }}</span></button>
         </div>
-
-
-        <!-- calendar -->
-        <div class="p-4 rounded-2xl bg-white/70 backdrop-blur-md shadow-sm border border-gray-100">
-          <div class="flex items-center justify-between mb-3">
-            <div class="text-xs text-gray-500 font-semibold">Monthly mood calendar</div>
-            <div class="text-xs text-gray-500">
-              {{ monthNames[currentMonth] }} {{ currentYear }}
-            </div>
-          </div>
-
-          <div class="grid grid-cols-7 gap-1 text-center text-xs mb-2">
-            <div v-for="d in weekdayLabels" :key="d" class="font-semibold p-2 bg-gray-100 rounded">
-              {{ d }}
-            </div>
-          </div>
-
-          <div class="grid grid-cols-7 gap-1 text-center text-sm">
-
-            <div v-for="n in offset" :key="'empty-'+n" class="p-2"></div>
-
-            <div v-for="day in daysInMonth"
-                 :key="day"
-                 class="border rounded p-3 min-h-28 cursor-default transition"
-                 :class="[
-                   isToday(day) ? 'ring-2 ring-indigo-400' : '',
-                   moodColors[moodByDate[formatDateKey(day)]?.mood] ?? ''
-                 ]">
-
-              <div class="text-sm font-medium text-gray-700">{{ day }}</div>
-
-              <div class="mt-3 text-2xl">
-                <span v-if="moodByDate[formatDateKey(day)]">
-                  {{ moodByDate[formatDateKey(day)].emoji }}
-                </span>
-              </div>
-
-            </div>
-          </div>
-
-          <div class="mt-3 text-xs text-gray-500">
-            The empty boxes represent the days you forgot to track your mood 
-          </div>
+        <div v-if="detail" aria-live="polite" class="mt-4 rounded-xl bg-violet-50 p-3 text-sm">
+          <strong>{{ shortDate(detail.date) }}</strong> · {{ byMood[detail.mood]?.label ?? 'No check-in' }}
+          <p v-if="detail.note" class="mt-1 whitespace-pre-line break-words">{{ detail.note }}</p>
         </div>
-
-      </div>
-
+      </section>
+      <section class="surface-card">
+        <h2 class="font-serif text-2xl">Mood trend</h2>
+        <p v-if="!logged.length" class="mt-4 text-sm text-slate-600">Your trend starts with your first check-in.</p>
+        <template v-else>
+          <p class="mt-1 text-sm text-slate-600">Daily scores from 1 to 5. Gaps are days without a check-in.</p>
+          <div class="mt-6 flex h-32 items-end gap-px border-b border-violet-200 sm:gap-1" aria-hidden="true">
+            <div v-for="entry in history" :key="entry.date" class="min-w-0 flex-1 rounded-t bg-violet-400"
+              :style="{ height: (entry.score ?? 0) * 20 + '%' }" :title="shortDate(entry.date) + ' · ' + (entry.score ?? 'No check-in')" />
+          </div>
+          <div class="mt-1 flex justify-between text-xs text-slate-600"><span>{{ shortDate(history[0].date) }}</span><span>{{ shortDate(history.at(-1).date) }}</span></div>
+          <details class="mt-5 rounded-xl border border-violet-100 px-3">
+            <summary class="cursor-pointer py-3 text-sm font-medium">View logged scores ({{ logged.length }})</summary>
+            <ul class="divide-y divide-violet-100 text-sm"><li v-for="entry in logged" :key="entry.date" class="flex flex-wrap justify-between gap-2 py-2">
+              <span>{{ shortDate(entry.date) }}</span><span>{{ byMood[entry.mood]?.label }} · {{ entry.score }} / 5</span>
+            </li></ul>
+          </details>
+        </template>
+      </section>
     </div>
   </div>
 </template>
-
-<style scoped>
-.min-h-28 { min-height: 7rem; }
-</style>

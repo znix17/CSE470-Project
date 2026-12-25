@@ -11,6 +11,7 @@ class JournalController extends Controller
    public function index(Request $request)
     {
         $journals = Journal::where('user_id', auth()->id())
+            ->withCount('entries')
             ->when($request->search, fn($q) => $q->where('title', 'like', "%{$request->search}%"))
             ->when($request->favorites, fn($q) => $q->where('favorite', true))
             ->when($request->sort === 'oldest', fn($q) => $q->oldest())
@@ -48,11 +49,17 @@ class JournalController extends Controller
             abort(403);
         }
 
-        // Load entries with newest first
-        $journal->load('entries');
+        $pages = $journal->entries()->reorder('id')->paginate(1);
+
+        if ($pages->currentPage() > $pages->lastPage()) {
+            return to_route('journals.show', [$journal, 'page' => $pages->lastPage()]);
+        }
 
         return Inertia::render('Journal/Show', [
             'journal' => $journal,
+            'entry' => $pages->items()[0] ?? null,
+            'pageNumber' => $pages->currentPage(),
+            'pageCount' => $pages->total(),
         ]);
     }
     public function toggleFavorite(Journal $journal)

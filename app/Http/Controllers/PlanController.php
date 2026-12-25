@@ -2,9 +2,11 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\DayPlan;
+use App\Http\Requests\SaveDayPlanRequest;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 
 class PlanController extends Controller
@@ -34,13 +36,15 @@ class PlanController extends Controller
             ->map(function ($plan) {
                 return [
                     'notes' => $plan->notes,
-                    'tasks' => $plan->tasks,
+                    'tasks' => $plan->tasks ?? [],
+                    'meetings' => $plan->meetings ?? [],
                 ];
             })
             ->toArray();
 
         return Inertia::render('Plan/Create', [
             'plans' => $plans,
+            'weeklyGoals' => Auth::user()->weekly_goals ?? [],
             'currentYear' => (int)$year,
             'currentMonth' => (int)$month,
         ]);
@@ -75,26 +79,25 @@ class PlanController extends Controller
     }
 
  
-    public function store(Request $request)
+    public function store(SaveDayPlanRequest $request)
     {
-        $request->validate([
-            'date'   => 'required|date',
-            'notes'  => 'nullable|string',
-            'tasks'  => 'nullable|array',
-            'tasks.*.text' => 'required|string',
-            'tasks.*.done' => 'boolean',
-        ]);
+        $user = $request->user();
+        $date = $request->validated('date');
+        $changes = $request->safe()->only(['tasks', 'notes', 'meetings']);
 
-        DayPlan::updateOrCreate(
-            [
-                'user_id' => Auth::id(),
-                'date'    => $request->date,
-            ],
-            [
-                'notes' => $request->notes,
-                'tasks' => $request->tasks ?? [],
-            ]
-        );
+        DB::transaction(function () use ($request, $user, $date, $changes) {
+            $user->newQuery()->whereKey($user->id)->lockForUpdate()->firstOrFail();
+            $plan = $user->dayPlans()->where('date', $date)->lockForUpdate()->firstOrNew(['date' => $date]);
+
+            // Today and Planner share a day. Reject stale edits to the same field.
+            foreach ($request->validated('previous', []) as $field => $expected) {
+                $current = $plan->$field ?? ($field === 'notes' ? null : []);
+                if ($current != $expected) {
+                    throw ValidationException::withMessages(['conflict' => 'This day changed in another tab. Refresh before saving.']);
+                }
+            }
+            $plan->fill($changes)->save();
+        });
 
         return back();
     }

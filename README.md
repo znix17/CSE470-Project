@@ -1,55 +1,94 @@
+# LifeSync
 
-## LifeSync (an everyday planner/journal application)
+A personal planner and photo diary built for CSE470.
 
-This project repository is created for CSE470 (Software Engineering) course and is currently a work in progress. "LifeSync", a Laravel framework based web application, is an everyday planner and journal app.
+## Versions and requirements
 
-## About Laravel
+| Component | Version |
+| --- | --- |
+| Backend | Laravel 12.41.1, PHP 8.2+ with PDO MySQL, Composer 2 |
+| Frontend | Vue 3.5.24, Inertia Vue 2.3.7, Tailwind CSS 3.4.18, Vite 7.2.2 |
+| Build tools | Node.js 20.19+ (20.x) or 22.12+, with npm |
+| Database | MySQL or MariaDB |
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+## Run locally
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+### 1. Clone and install
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+```sh
+git clone https://github.com/znix17/CSE470-Project.git
+cd CSE470-Project
+composer install
+npm ci --include=dev
+```
 
-## Learning Laravel
+On Windows, use `npm.cmd` if PowerShell blocks `npm`. On case-sensitive filesystems, rename the `Database` directory to `database` before running migrations.
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework. You can also check out [Laravel Learn](https://laravel.com/learn), where you will be guided through building a modern Laravel application.
+### 2. Configure LifeSync
 
-If you don't feel like reading, [Laracasts](https://laracasts.com) can help. Laracasts contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+Start MySQL or MariaDB. Create a database or select your existing LifeSync database in phpMyAdmin.
 
-## Laravel Sponsors
+If `.env` is missing, copy `.env.example` to `.env`. Replace the placeholders below with your local settings. Keep credentials in your private `.env` file.
 
-We would like to extend our thanks to the following sponsors for funding Laravel development. If you are interested in becoming a sponsor, please visit the [Laravel Partners program](https://partners.laravel.com).
+```dotenv
+APP_NAME=LifeSync
+APP_URL=http://127.0.0.1:8001
+DB_CONNECTION=mysql
+DB_HOST=127.0.0.1
+DB_PORT=3306
+DB_DATABASE=your_database_name
+DB_USERNAME=your_database_username
+DB_PASSWORD=your_database_password
+MAIL_MAILER=log
+```
 
-### Premium Partners
+For a new installation with an empty `APP_KEY`, run `php artisan key:generate`. For an existing installation, keep the original key, back up the database, and check `php artisan migrate:status` before applying migrations.
 
-- **[Vehikl](https://vehikl.com)**
-- **[Tighten Co.](https://tighten.co)**
-- **[Kirschbaum Development Group](https://kirschbaumdevelopment.com)**
-- **[64 Robots](https://64robots.com)**
-- **[Curotec](https://www.curotec.com/services/technologies/laravel)**
-- **[DevSquad](https://devsquad.com/hire-laravel-developers)**
-- **[Redberry](https://redberry.international/laravel-development)**
-- **[Active Logic](https://activelogic.com)**
+```sh
+php artisan config:clear
+php artisan migrate
+```
 
-## Contributing
+If upgrading from public journal photo storage, run `php artisan journal:protect-images`.
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+### 3. Start the app
 
-## Code of Conduct
+Keep both terminals running in the project folder.
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+| Terminal | Command |
+| --- | --- |
+| Laravel | `php artisan serve --host=127.0.0.1 --port=8001` |
+| Vite | `npm run dev` |
 
-## Security Vulnerabilities
+Open [LifeSync](http://127.0.0.1:8001) and sign in or register. For a new account, open the verification link from `storage/logs/laravel.log` in the same browser.
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+### Optional checks
 
-## License
+Run `composer test` with PDO SQLite enabled, `node --test tests/js/scheduleTimes.test.js` for schedule times, and `npm run build` for the frontend.
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+## Features
+
+| Feature | Details |
+| --- | --- |
+| Today | Check tasks, meetings, weather, and the time. Read a daily quote or start a focus timer. |
+| Planner | Organize tasks, notes, and meetings by date. Set weekly goals and export meetings to a calendar. |
+| Schedule | Build a recurring timetable, edit activities, and see what’s happening now and next. |
+| Journal | Organize dated entries and private photos into books. |
+| Mood insights | Log a mood and review the last 30 days in a calendar and trend chart. |
+| Responsive design | Switch between Mobile or Desktop|
+
+## Preview
+
+![Today dashboard with tasks, a focus timer, and sample weather](docs/screenshots/today-desktop.jpg)
+
+![Monthly planner with birthdays for Linus, Franklin, and Lucy](docs/screenshots/planner-desktop.jpg)
+
+![Weekly school schedule with classes, piano lessons, and a doctor’s appointment](docs/screenshots/schedule-desktop.jpg)
+
+<p align="center">
+  <img src="docs/screenshots/schedule-mobile.jpg" width="30%" alt="Wednesday schedule on mobile">
+  <img src="docs/screenshots/journal-mobile.jpg" width="30%" alt="School diary entry on mobile">
+  <img src="docs/screenshots/mood-mobile.jpg" width="30%" alt="Mood calendar on mobile">
+</p>
+
+![Charlie Brown’s demo profile and account settings](docs/screenshots/account-desktop.jpg)

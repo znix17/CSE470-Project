@@ -2,106 +2,61 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\SaveScheduleRequest;
 use App\Models\Schedule;
-use App\Models\ScheduleSlot;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 
 class ScheduleController extends Controller
 {
+    public function index(Request $request)
+    {
+        return Inertia::render('Schedule/Index', [
+            'schedules' => $request->user()->schedules()->withCount('slots')->latest()->get(),
+        ]);
+    }
+
     public function create()
     {
         return Inertia::render('Schedule/Create');
     }
 
-    public function store(Request $request)
+    public function store(SaveScheduleRequest $request)
     {
-        $request->validate([
-            'title' => 'required|string',
-            'slots' => 'array'
-        ]);
+        $schedule = DB::transaction(function () use ($request) {
+            $schedule = $request->user()->schedules()->create($request->safe()->only('title'));
+            $schedule->slots()->createMany($request->validated('slots'));
+            return $schedule;
+        });
 
-        $schedule = Schedule::create([
-            'user_id' => auth()->id(),
-            'title' => $request->title,
-        ]);
-
-        foreach ($request->slots as $slot) {
-            ScheduleSlot::create([
-                'schedule_id' => $schedule->id,
-                'day' => $slot['day'],
-                'start_time' => $slot['start_time'],
-                'end_time' => $slot['end_time'],
-                'label' => $slot['label'],
-            ]);
-        }
-
-        return redirect()->route('schedule.show', $schedule);
+        return to_route('schedule.show', $schedule);
     }
 
     public function show(Schedule $schedule)
     {
-        $schedule->load('slots');
-
-        return Inertia::render('Schedule/Show', [
-            'schedule' => $schedule
-        ]);
+        return Inertia::render('Schedule/Show', ['schedule' => $schedule->load('slots')]);
     }
 
     public function edit(Schedule $schedule)
     {
-        #$this->authorize('update', $schedule);
-
-        $schedule->load('slots');
-
-        return Inertia::render('Schedule/Edit', [
-            'schedule' => $schedule
-        ]);
+        return Inertia::render('Schedule/Edit', ['schedule' => $schedule->load('slots')]);
     }
 
-    public function update(Request $request, Schedule $schedule)
+    public function update(SaveScheduleRequest $request, Schedule $schedule)
     {
-        #$this->authorize('update', $schedule);
+        DB::transaction(function () use ($request, $schedule) {
+            $schedule->update($request->safe()->only('title'));
+            $schedule->slots()->delete();
+            $schedule->slots()->createMany($request->validated('slots'));
+        });
 
-        $request->validate([
-            'title' => 'required|string|max:255',
-            'slots' => 'array',
-        ]);
-
-        $schedule->update([
-            'title' => $request->title,
-        ]);
-
-        $schedule->slots()->delete();
-
-        foreach ($request->slots as $slot) {
-            $schedule->slots()->create($slot);
-        }
-
-        return redirect()->route('schedule.show', $schedule);
+        return to_route('schedule.show', $schedule);
     }
+
     public function destroy(Schedule $schedule)
     {
-        #$this->authorize('delete', $schedule);
-
         $schedule->delete();
-
-        return redirect()->route('schedule.index');
+        return to_route('schedule.index');
     }
-
-
-
-
-    public function index()
-    {
-        $schedules = auth()->user()
-            ->schedules()
-            ->latest()
-            ->get();
-
-        return Inertia::render('Schedule/Index', [
-            'schedules' => $schedules
-        ]);
-    }
-
 }
